@@ -8,7 +8,7 @@
           @if (row.budget) {
             <span class="text-muted-foreground">/ {{ row.budget | money }}</span>
           } @else if (row.average) {
-            <span class="text-muted-foreground text-xs">avg {{ row.average | money }}</span>
+            <span class="text-muted-foreground text-xs">ср. {{ row.average | money }}</span>
           }
         </span>
       </div>
@@ -21,6 +21,6 @@
       </hlm-progress>
     </li>
   } @empty {
-    <li class="text-muted-foreground text-sm">No expenses this month yet.</li>
+    <li class="text-muted-foreground text-sm">Още няма разходи този месец.</li>
   }
 </ul>

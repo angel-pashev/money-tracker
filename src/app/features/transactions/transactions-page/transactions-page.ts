@@ -41,6 +41,7 @@ export default class TransactionsPage {
   protected readonly search = signal('');
 
   protected readonly typeOptions = ['all', 'expense', 'income'] as const;
+  protected readonly typeLabels = { all: 'Всички', expense: 'Разходи', income: 'Приходи' };
 
   protected readonly filtered = computed(() => {
     const query = this.search().trim().toLowerCase();

@@ -9,13 +9,13 @@
     >
       <ng-icon
         [name]="icons[insight.level]"
-        [class.text-amber-600]="insight.level === 'warning'"
-        [class.text-emerald-600]="insight.level === 'success'"
+        [class.text-warning]="insight.level === 'warning'"
+        [class.text-positive]="insight.level === 'success'"
       />
       <p hlmAlertTitle>{{ insight.title }}</p>
       <p hlmAlertDescription>{{ insight.description }}</p>
     </div>
   } @empty {
-    <p class="text-muted-foreground text-sm">Nothing to flag this month. 👌</p>
+    <p class="text-muted-foreground text-sm">Нищо за отбелязване този месец. 👌</p>
   }
 </div>

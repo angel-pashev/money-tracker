@@ -19,6 +19,6 @@ export abstract class LedgerRepository {
 
 export class SessionExpiredError extends Error {
   constructor() {
-    super('Your Google session expired. Please sign in again.');
+    super('Google сесията изтече. Влез отново.');
   }
 }

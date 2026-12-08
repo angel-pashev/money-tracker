@@ -176,7 +176,7 @@ export function appendAmount(cell: ParsedCell, amount: number, decimalComma: boo
     case 'formula':
       return `${cell.formula}+${formatAmount(amount, decimalComma)}`;
     case 'text':
-      throw new Error('That cell contains text, so the app won’t write into it.');
+      throw new Error('Клетката съдържа текст, приложението няма да пише в нея.');
   }
 }
 
@@ -197,7 +197,7 @@ export function replaceAmount(
     case 'formula':
       return amount === null ? '' : round2(amount);
     case 'text':
-      throw new Error('That cell contains text, so the app won’t write into it.');
+      throw new Error('Клетката съдържа текст, приложението няма да пише в нея.');
   }
 }
 

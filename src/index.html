@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="bg">
   <head>
     <meta charset="utf-8" />
     <title>Money Tracker</title>
@@ -11,6 +11,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Money" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <script>
+      // Apply the saved theme before the app loads (see ThemeService), so there's no flash.
+      (function () {
+        var saved = localStorage.getItem('mt.theme');
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>

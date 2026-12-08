@@ -7,13 +7,13 @@
         €
       </span>
       <h1 hlmCardTitle class="text-xl">Money Tracker</h1>
-      <p hlmCardDescription>Our household money, without the spreadsheet typing.</p>
+      <p hlmCardDescription>Нашите пари, без писане в таблицата.</p>
     </div>
 
     <div hlmCardContent class="flex flex-col gap-4">
       @if (error()) {
         <div hlmAlert variant="destructive">
-          <p hlmAlertTitle>Couldn't sign in</p>
+          <p hlmAlertTitle>Неуспешен вход</p>
           <p hlmAlertDescription>{{ error() }}</p>
         </div>
       }
@@ -29,14 +29,14 @@
             />
           </svg>
         }
-        {{ auth.demoMode ? 'Continue with demo data' : 'Continue with Google' }}
+        {{ auth.demoMode ? 'Продължи с демо данни' : 'Вход с Google' }}
       </button>
 
       <p class="text-muted-foreground text-center text-xs">
         @if (auth.demoMode) {
-          No Google project configured yet: the app runs on sample data stored in this browser.
+          Няма настроен Google проект: приложението работи с примерни данни в този браузър.
         } @else {
-          Only Google accounts with access to our spreadsheet can see or change anything.
+          Само Google акаунти с достъп до таблицата могат да виждат и променят данните.
         }
       </p>
     </div>

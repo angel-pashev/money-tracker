@@ -97,14 +97,14 @@ export class TransactionFormSheet {
   protected readonly txForm = form(
     this.model,
     (path) => {
-      required(path.date, { message: 'Pick a date' });
-      required(path.categoryKey, { message: 'Pick a category' });
-      required(path.amount, { message: 'Enter an amount' });
-      min(path.amount, 0.01, { message: 'Must be more than 0' });
+      required(path.date, { message: 'Избери дата' });
+      required(path.categoryKey, { message: 'Избери категория' });
+      required(path.amount, { message: 'Въведи сума' });
+      min(path.amount, 0.01, { message: 'Трябва да е повече от 0' });
       validate(path.date, ({ value }) => {
         const month = this.store.writableMonth();
         return month && value() && monthKeyOf(value()) !== month
-          ? { kind: 'month', message: `The sheet is on ${this.writableMonthLabel()}` }
+          ? { kind: 'month', message: `Таблицата е на ${this.writableMonthLabel()}` }
           : null;
       });
     },

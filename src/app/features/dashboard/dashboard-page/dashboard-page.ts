@@ -78,23 +78,23 @@ export default class DashboardPage {
       : null;
 
     return [
-      { label: 'Income', value: this.money(totals.income), tone: 'default' as const },
+      { label: 'Приходи', value: this.money(totals.income), tone: 'default' as const },
       {
-        label: 'Expenses',
+        label: 'Разходи',
         value: this.money(totals.expenses),
         tone: 'default' as const,
-        hint: avgExpenses ? `Avg ${this.money(avgExpenses)}/month` : undefined,
+        hint: avgExpenses ? `Средно ${this.money(avgExpenses)}/месец` : undefined,
       },
       {
-        label: 'Left over',
+        label: 'Остават',
         value: this.money(totals.net),
         tone: totals.net >= 0 ? ('positive' as const) : ('negative' as const),
       },
       {
-        label: 'Savings rate',
+        label: 'Спестено',
         value: rate === null ? '-' : `${Math.round(rate * 100)}%`,
         tone: 'default' as const,
-        hint: 'Of income kept',
+        hint: 'от приходите',
       },
     ];
   });

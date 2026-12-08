@@ -71,7 +71,7 @@ describe('insights', () => {
       '2026-04-01',
       money,
     );
-    expect(insights[0]).toMatchObject({ level: 'warning', title: 'Groceries is over budget' });
+    expect(insights[0]).toMatchObject({ level: 'warning', title: 'Groceries: над бюджета' });
   });
 
   it('warns when spending is ahead of previous months at the same point', () => {
@@ -84,7 +84,7 @@ describe('insights', () => {
       money,
     );
     // 200 so far + 250 usually still to come = 450 > 400 budget
-    expect(insights.map((i) => i.title)).toContain('Groceries is on pace to exceed its budget');
+    expect(insights.map((i) => i.title)).toContain('Groceries: вероятно ще надхвърли бюджета');
   });
 
   it('does not flag fixed costs paid early in the month', () => {
@@ -114,7 +114,7 @@ describe('insights', () => {
       '2026-05-01',
       money,
     );
-    expect(insights.map((i) => i.title)).toContain('Eating out: more than usual');
+    expect(insights.map((i) => i.title)).toContain('Eating out: повече от обичайното');
   });
 
   it('sums budgets per group', () => {
@@ -139,7 +139,7 @@ describe('insights', () => {
       money,
     );
     expect(insights).toEqual([
-      expect.objectContaining({ level: 'success', title: 'You saved 67% of your income' }),
+      expect.objectContaining({ level: 'success', title: 'Спестихте 67% от приходите' }),
     ]);
   });
 });

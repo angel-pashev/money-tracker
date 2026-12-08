@@ -26,7 +26,7 @@ export default class LoginPage {
       await this.auth.signIn();
       await this.router.navigateByUrl('/dashboard');
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Sign-in failed');
+      this.error.set(error instanceof Error ? error.message : 'Входът не успя');
     } finally {
       this.busy.set(false);
     }

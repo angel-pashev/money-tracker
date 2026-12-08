@@ -55,7 +55,7 @@ export class GridLedgerRepository extends LedgerRepository {
   async load(): Promise<LedgerData> {
     const { locale, sheets } = await this.api.metadata();
     const titles = sheets.map((s) => s.title);
-    if (!titles.includes(GRID_SHEET)) throw new Error(`No "${GRID_SHEET}" tab in the spreadsheet.`);
+    if (!titles.includes(GRID_SHEET)) throw new Error(`Няма раздел „${GRID_SHEET}“ в таблицата.`);
 
     const yearTitles = titles.filter((t) => yearTabMonths(t));
     const hasCategories = titles.includes(CATEGORIES_SHEET);
@@ -142,7 +142,7 @@ export class GridLedgerRepository extends LedgerRepository {
   private editable(id: string): { ref: CellRef; index: number } {
     const parsed = parseCellId(id);
     if (!parsed) {
-      throw new Error('Monthly totals of closed months are read-only. Change them in the sheet.');
+      throw new Error('Сумите на приключени месеци се променят само в таблицата.');
     }
     return parsed;
   }
@@ -152,14 +152,14 @@ export class GridLedgerRepository extends LedgerRepository {
     const state = this.state ?? (await this.load(), this.state!);
     if (monthKeyOf(transaction.date) !== state.gridMonth) {
       throw new Error(
-        `${GRID_SHEET} currently holds ${monthLabel(state.gridMonth, this.locale)}. ` +
-          'Close that month in the sheet before adding other months.',
+        `В „${GRID_SHEET}“ е ${monthLabel(state.gridMonth, this.locale)}. ` +
+          'Приключи месеца, преди да добавяш в друг.',
       );
     }
 
     if (transaction.type === 'income') {
       if (transaction.category !== SALARY || !state.salary) {
-        throw new Error(`Income can only go into the "${SALARY}" row of the year tab.`);
+        throw new Error(`Приходите се записват само в реда „${SALARY}“ на годишния раздел.`);
       }
       return state.salary;
     }
@@ -167,10 +167,10 @@ export class GridLedgerRepository extends LedgerRepository {
     const [grid] = await this.api.batchGet([a1(GRID_SHEET, 'A1:AH60')], 'FORMULA');
     const wanted = normalizeCategory(transaction.group, transaction.category);
     const row = categoryRows(grid).find((r) => r.group === wanted.group && r.name === wanted.name);
-    if (!row) throw new Error(`No row for "${transaction.category}" in ${GRID_SHEET}.`);
+    if (!row) throw new Error(`Няма ред „${transaction.category}“ в ${GRID_SHEET}.`);
     const day = Number(transaction.date.slice(8, 10));
     const col = [...dayColumns(grid[0], state.gridMonth)].find(([, d]) => d === day)?.[0];
-    if (col === undefined) throw new Error(`No column for day ${day} in ${GRID_SHEET}.`);
+    if (col === undefined) throw new Error(`Няма колона за ден ${day} в ${GRID_SHEET}.`);
     return { sheet: GRID_SHEET, row: row.row, col };
   }
 
@@ -190,7 +190,7 @@ export class GridLedgerRepository extends LedgerRepository {
       const expected = this.state?.amounts.get(id);
       const actual = cells[0].amounts[index];
       if (expected === undefined || actual === undefined || Math.abs(actual - expected) > 0.005) {
-        throw new Error('The sheet changed since it was loaded. Reload and try again.');
+        throw new Error('Таблицата е променена междувременно. Презареди и опитай пак.');
       }
     }
     return cells;

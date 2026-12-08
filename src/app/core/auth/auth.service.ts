@@ -44,7 +44,7 @@ export class AuthService {
     const user = await this.fetchUser(token.access_token);
 
     if (!this.isAllowed(user.email)) {
-      throw new Error(`${user.email} is not allowed to use this app.`);
+      throw new Error(`${user.email} няма достъп до приложението.`);
     }
 
     // Refresh a minute early so a request never goes out with an about-to-expire token.

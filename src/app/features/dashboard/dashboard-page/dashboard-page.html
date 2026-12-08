@@ -1,5 +1,5 @@
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
+  <h1 class="text-2xl font-semibold tracking-tight">Преглед</h1>
   <app-month-switcher [(month)]="month" />
 </div>
 
@@ -18,7 +18,7 @@
 
     <section hlmCard>
       <div hlmCardHeader>
-        <h2 hlmCardTitle>Warnings &amp; suggestions</h2>
+        <h2 hlmCardTitle>Предупреждения и съвети</h2>
       </div>
       <div hlmCardContent>
         <app-insights-list [insights]="insights()" />
@@ -28,8 +28,8 @@
     <div class="grid gap-6 lg:grid-cols-5 lg:items-start">
       <section hlmCard class="lg:col-span-3">
         <div hlmCardHeader>
-          <h2 hlmCardTitle>Cash flow</h2>
-          <p hlmCardDescription>Last 6 months</p>
+          <h2 hlmCardTitle>Приходи и разходи</h2>
+          <p hlmCardDescription>Последните 6 месеца</p>
         </div>
         <div hlmCardContent>
           <app-cashflow-chart [months]="series()" />
@@ -38,8 +38,8 @@
 
       <section hlmCard class="lg:col-span-2">
         <div hlmCardHeader>
-          <h2 hlmCardTitle>Spending by category</h2>
-          <p hlmCardDescription>Against monthly budgets where set</p>
+          <h2 hlmCardTitle>Разходи по категории</h2>
+          <p hlmCardDescription>Спрямо месечния бюджет, където има такъв</p>
         </div>
         <div hlmCardContent>
           <app-category-breakdown [groups]="byGroup()" />
@@ -49,8 +49,8 @@
 
     <section>
       <div class="mb-3 flex items-center justify-between">
-        <h2 class="font-semibold">Recent</h2>
-        <a hlmBtn variant="link" size="sm" routerLink="/transactions">See all</a>
+        <h2 class="font-semibold">Последни</h2>
+        <a hlmBtn variant="link" size="sm" routerLink="/transactions">Всички</a>
       </div>
       <app-transaction-list [transactions]="recent()" (selected)="editor.edit($event)" />
     </section>

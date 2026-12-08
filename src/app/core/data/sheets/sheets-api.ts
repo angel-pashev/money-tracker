@@ -113,10 +113,10 @@ export class SheetsApi {
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
         if (error.status === 401) throw new SessionExpiredError();
-        if (error.status === 403)
-          throw new Error('Your Google account has no access to the spreadsheet.');
-        if (error.status === 404) throw new Error('Spreadsheet not found. Check spreadsheetId.');
-        throw new Error(error.error?.error?.message ?? `Google Sheets error (${error.status})`);
+        if (error.status === 403) throw new Error('Този Google акаунт няма достъп до таблицата.');
+        if (error.status === 404)
+          throw new Error('Таблицата не е намерена. Провери spreadsheetId.');
+        throw new Error(error.error?.error?.message ?? `Грешка от Google Sheets (${error.status})`);
       }
       throw error;
     }

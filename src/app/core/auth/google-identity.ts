@@ -41,7 +41,7 @@ export function loadGoogleIdentity(): Promise<GoogleOAuth2> {
       window.google ? resolve(window.google.accounts.oauth2) : reject(new Error('GIS missing'));
     script.onerror = () => {
       loading = null;
-      reject(new Error('Could not load Google sign-in'));
+      reject(new Error('Google входът не се зареди'));
     };
     document.head.appendChild(script);
   });

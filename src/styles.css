@@ -13,6 +13,10 @@
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+  /* Money in (green) and attention (amber), readable in both themes. */
+  --positive: oklch(0.596 0.145 163.225);
+  --warning: oklch(0.666 0.179 58.318);
+
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -49,6 +53,9 @@
 
 :root.dark {
   color-scheme: dark;
+
+  --positive: oklch(0.765 0.177 163.223);
+  --warning: oklch(0.828 0.189 84.429);
 
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -90,4 +97,9 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+@theme inline {
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
 }

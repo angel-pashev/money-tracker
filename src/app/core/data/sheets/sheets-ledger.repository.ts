@@ -73,7 +73,7 @@ export class SheetsLedgerRepository extends LedgerRepository {
   private async ensureHeaders(): Promise<HeaderIndex> {
     if (!this.headers) await this.load();
     if (!this.headers?.has('id')) {
-      throw new Error(`The "${TRANSACTIONS_SHEET}" tab needs a header row with an "id" column.`);
+      throw new Error(`Разделът „${TRANSACTIONS_SHEET}“ трябва да има заглавен ред с колона „id“.`);
     }
     return this.headers;
   }
@@ -84,7 +84,7 @@ export class SheetsLedgerRepository extends LedgerRepository {
     const column = columnLetter(headers.get('id')!);
     const values = await this.api.get(a1(TRANSACTIONS_SHEET, `${column}:${column}`));
     const index = values.findIndex((row) => String(row[0] ?? '') === id);
-    if (index === -1) throw new Error('This transaction no longer exists in the spreadsheet.');
+    if (index === -1) throw new Error('Този запис вече не съществува в таблицата.');
     return index + 1;
   }
 
@@ -92,7 +92,7 @@ export class SheetsLedgerRepository extends LedgerRepository {
     if (this.transactionsSheetGid !== null) return this.transactionsSheetGid;
     const { sheets } = await this.api.metadata();
     const sheet = sheets.find((s) => s.title === TRANSACTIONS_SHEET);
-    if (!sheet) throw new Error(`No "${TRANSACTIONS_SHEET}" tab in the spreadsheet.`);
+    if (!sheet) throw new Error(`Няма раздел „${TRANSACTIONS_SHEET}“ в таблицата.`);
     return (this.transactionsSheetGid = sheet.sheetId);
   }
 

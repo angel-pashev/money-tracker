@@ -10,7 +10,7 @@
         Money Tracker
       </a>
 
-      <nav class="hidden gap-1 md:flex" aria-label="Main">
+      <nav class="hidden gap-1 md:flex" aria-label="Меню">
         @for (item of nav; track item.path) {
           <a
             hlmBtn
@@ -27,13 +27,22 @@
 
       <div class="ml-auto flex items-center gap-3">
         @if (auth.demoMode) {
-          <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700">
-            Demo data
+          <span class="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
+            Демо данни
           </span>
         }
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon-sm"
+          [attr.aria-label]="theme.isDark() ? 'Светла тема' : 'Тъмна тема'"
+          (click)="theme.toggle()"
+        >
+          <ng-icon [name]="theme.isDark() ? 'lucideSun' : 'lucideMoon'" />
+        </button>
         <button hlmBtn size="sm" class="hidden md:inline-flex" (click)="editor.create()">
           <ng-icon name="lucidePlus" />
-          Add
+          Добави
         </button>
         @if (auth.user(); as user) {
           @if (user.picture) {
@@ -64,7 +73,7 @@
     hlmBtn
     size="icon-lg"
     class="fixed right-5 bottom-20 z-30 size-14 rounded-full shadow-lg md:hidden"
-    aria-label="Add transaction"
+    aria-label="Добави разход"
     (click)="editor.create()"
   >
     <ng-icon name="lucidePlus" class="text-2xl" />
@@ -72,7 +81,7 @@
 
   <nav
     class="bg-background fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
-    aria-label="Main"
+    aria-label="Меню"
   >
     @for (item of nav; track item.path) {
       <a

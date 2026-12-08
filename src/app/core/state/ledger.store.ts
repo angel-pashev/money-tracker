@@ -64,7 +64,7 @@ export class LedgerStore {
     await this.mutate(
       (list) => [...list, transaction],
       () => this.repository.add(transaction),
-      'Transaction added',
+      'Добавено',
     );
   }
 
@@ -72,7 +72,7 @@ export class LedgerStore {
     await this.mutate(
       (list) => list.map((t) => (t.id === transaction.id ? transaction : t)),
       () => this.repository.update(transaction),
-      'Transaction updated',
+      'Запазено',
     );
   }
 
@@ -80,7 +80,7 @@ export class LedgerStore {
     await this.mutate(
       (list) => list.filter((t) => t.id !== id),
       () => this.repository.remove(id),
-      'Transaction deleted',
+      'Изтрито',
     );
   }
 
@@ -118,6 +118,6 @@ export class LedgerStore {
 
   private handleError(error: unknown): string {
     if (error instanceof SessionExpiredError) this.auth.signOut();
-    return error instanceof Error ? error.message : 'Something went wrong';
+    return error instanceof Error ? error.message : 'Нещо се обърка';
   }
 }

@@ -10,7 +10,7 @@ import { monthLabel } from '../../../../shared/utils/date.utils';
 interface Bar {
   id: string;
   month: string;
-  series: 'Income' | 'Expenses';
+  series: 'Приходи' | 'Разходи';
   amount: number;
 }
 
@@ -35,13 +35,13 @@ export class CashflowChart {
     const bars: Bar[] = this.months().flatMap((m) => {
       const label = monthLabel(m.month, this.config.locale, 'short');
       return [
-        { id: `${m.month}-in`, month: label, series: 'Income' as const, amount: m.income },
-        { id: `${m.month}-out`, month: label, series: 'Expenses' as const, amount: m.expenses },
+        { id: `${m.month}-in`, month: label, series: 'Приходи' as const, amount: m.income },
+        { id: `${m.month}-out`, month: label, series: 'Разходи' as const, amount: m.expenses },
       ];
     });
 
     return {
-      ariaLabel: 'Income and expenses per month',
+      ariaLabel: 'Приходи и разходи по месеци',
       height: 260,
       definition: defineChart({
         theme: HLM_CHART_THEME,
@@ -66,7 +66,7 @@ export class CashflowChart {
           },
         },
         color: {
-          domain: ['Income', 'Expenses'],
+          domain: ['Приходи', 'Разходи'],
           range: ['var(--chart-2)', 'var(--chart-1)'],
           legend: colorLegend({ placement: 'bottom' }),
         },

@@ -14,7 +14,7 @@
                 class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
                 [class]="
                   tx.type === 'income'
-                    ? 'bg-emerald-500/10 text-emerald-700'
+                    ? 'bg-positive/10 text-positive'
                     : 'bg-muted text-muted-foreground'
                 "
                 aria-hidden="true"
@@ -29,7 +29,7 @@
               </span>
               <span
                 class="text-sm font-semibold tabular-nums"
-                [class.text-emerald-600]="tx.type === 'income'"
+                [class.text-positive]="tx.type === 'income'"
               >
                 {{ tx.type === 'income' ? '+' : '−' }}{{ tx.amount | money }}
               </span>

@@ -8,6 +8,7 @@ import { APP_CONFIG } from '../../../core/config/app-config';
 import { resetDemoData } from '../../../core/data/demo/demo-ledger.repository';
 import { TRANSACTION_HEADERS } from '../../../core/data/sheets/sheet-mapping';
 import { LedgerStore } from '../../../core/state/ledger.store';
+import { ThemePreference, ThemeService } from '../../../core/theme/theme.service';
 import { downloadFile, toCsv } from '../../../shared/utils/csv';
 import { todayIso } from '../../../shared/utils/date.utils';
 
@@ -22,6 +23,12 @@ export default class SettingsPage {
   protected readonly store = inject(LedgerStore);
   private readonly router = inject(Router);
   private readonly config = inject(APP_CONFIG);
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeOptions: { value: ThemePreference; label: string }[] = [
+    { value: 'light', label: 'Светла' },
+    { value: 'dark', label: 'Тъмна' },
+    { value: 'system', label: 'Като устройството' },
+  ];
 
   protected readonly spreadsheetUrl = this.config.spreadsheetId
     ? `https://docs.google.com/spreadsheets/d/${this.config.spreadsheetId}/edit`
@@ -47,13 +54,13 @@ export default class SettingsPage {
 
   protected async reload(): Promise<void> {
     await this.store.load();
-    if (this.store.status() === 'ready') toast.success('Data reloaded from the spreadsheet');
+    if (this.store.status() === 'ready') toast.success('Данните са презаредени от таблицата');
   }
 
   protected async resetDemo(): Promise<void> {
     resetDemoData();
     await this.store.load();
-    toast.success('Demo data reset');
+    toast.success('Демо данните са нулирани');
   }
 
   protected signOut(): void {

@@ -5,7 +5,7 @@ export const routes: Routes = [
   {
     path: 'login',
     canMatch: [guestGuard],
-    title: 'Sign in · Money Tracker',
+    title: 'Вход · Money Tracker',
     loadComponent: () => import('./features/auth/login-page/login-page'),
   },
   {
@@ -16,17 +16,17 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        title: 'Dashboard · Money Tracker',
+        title: 'Преглед · Money Tracker',
         loadComponent: () => import('./features/dashboard/dashboard-page/dashboard-page'),
       },
       {
         path: 'transactions',
-        title: 'Transactions · Money Tracker',
+        title: 'Разходи · Money Tracker',
         loadComponent: () => import('./features/transactions/transactions-page/transactions-page'),
       },
       {
         path: 'settings',
-        title: 'Settings · Money Tracker',
+        title: 'Настройки · Money Tracker',
         loadComponent: () => import('./features/settings/settings-page/settings-page'),
       },
     ],

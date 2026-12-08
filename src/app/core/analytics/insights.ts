@@ -73,8 +73,8 @@ export function buildInsights(
     if (c.budget && c.spent > c.budget) {
       insights.push({
         level: 'warning',
-        title: `${c.group} is over budget`,
-        description: `${money(c.spent)} spent of ${money(c.budget)} (${money(c.spent - c.budget)} over).`,
+        title: `${c.group}: над бюджета`,
+        description: `Похарчени ${money(c.spent)} от ${money(c.budget)} (${money(c.spent - c.budget)} отгоре).`,
       });
       continue;
     }
@@ -83,8 +83,8 @@ export function buildInsights(
       if (projected !== null && projected > c.budget * 1.05) {
         insights.push({
           level: 'warning',
-          title: `${c.group} is on pace to exceed its budget`,
-          description: `${money(c.spent)} spent so far. Based on previous months you'll likely end around ${money(projected)} vs a ${money(c.budget)} budget.`,
+          title: `${c.group}: вероятно ще надхвърли бюджета`,
+          description: `Досега ${money(c.spent)}. По предишните месеци ще стигне около ${money(projected)} при бюджет ${money(c.budget)}.`,
         });
         continue;
       }
@@ -94,8 +94,8 @@ export function buildInsights(
     if (c.average > 50 && c.spent > c.average * 1.5) {
       insights.push({
         level: 'info',
-        title: `${c.group}: more than usual`,
-        description: `${money(c.spent)} this month vs ${money(c.average)} on average over the last 3 months.`,
+        title: `${c.group}: повече от обичайното`,
+        description: `${money(c.spent)} този месец при средно ${money(c.average)} за последните 3 месеца.`,
       });
     }
   }
@@ -118,8 +118,8 @@ export function buildInsights(
     if (peers.length >= 5 && t.amount > 3 * median(peers.map((p) => p.amount)) && t.amount > 50) {
       insights.push({
         level: 'info',
-        title: `Large expense: ${t.category}`,
-        description: `${money(t.amount)}${t.note ? ` (${t.note})` : ''} on ${t.date}, about ${Math.round(t.amount / median(peers.map((p) => p.amount)))}x your usual.`,
+        title: `Голям разход: ${t.category}`,
+        description: `${money(t.amount)}${t.note ? ` (${t.note})` : ''} на ${t.date}, около ${Math.round(t.amount / median(peers.map((p) => p.amount)))} пъти над обичайното.`,
       });
     }
   }
@@ -130,14 +130,14 @@ export function buildInsights(
   if (totals.expenses > totals.income && totals.income > 0 && !isCurrentMonth) {
     insights.push({
       level: 'warning',
-      title: 'Spent more than you earned',
-      description: `Expenses were ${money(totals.expenses - totals.income)} higher than income.`,
+      title: 'Похарчено повече от изкараното',
+      description: `Разходите са с ${money(totals.expenses - totals.income)} повече от приходите.`,
     });
   } else if (rate !== null && rate >= 0.2 && !isCurrentMonth) {
     insights.push({
       level: 'success',
-      title: `You saved ${Math.round(rate * 100)}% of your income`,
-      description: `${money(totals.net)} left over. 20%+ is a great savings rate.`,
+      title: `Спестихте ${Math.round(rate * 100)}% от приходите`,
+      description: `Остават ${money(totals.net)}. Над 20% е отлично.`,
     });
   }
 

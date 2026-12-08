@@ -3,7 +3,7 @@
     <p class="text-muted-foreground text-xs font-medium tracking-wide uppercase">{{ label() }}</p>
     <p
       class="mt-1 text-2xl font-semibold tabular-nums"
-      [class.text-emerald-600]="tone() === 'positive'"
+      [class.text-positive]="tone() === 'positive'"
       [class.text-destructive]="tone() === 'negative'"
     >
       {{ value() }}

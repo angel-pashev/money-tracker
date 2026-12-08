@@ -4,12 +4,15 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideLayoutDashboard,
   lucideListOrdered,
+  lucideMoon,
   lucidePlus,
   lucideSettings,
+  lucideSun,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { AuthService } from '../../core/auth/auth.service';
 import { LedgerStore } from '../../core/state/ledger.store';
+import { ThemeService } from '../../core/theme/theme.service';
 import { TransactionFormSheet } from '../../features/transactions/components/transaction-form-sheet/transaction-form-sheet';
 import { TransactionEditor } from '../../features/transactions/transaction-editor.service';
 
@@ -24,7 +27,14 @@ import { TransactionEditor } from '../../features/transactions/transaction-edito
     TransactionFormSheet,
   ],
   providers: [
-    provideIcons({ lucideLayoutDashboard, lucideListOrdered, lucideSettings, lucidePlus }),
+    provideIcons({
+      lucideLayoutDashboard,
+      lucideListOrdered,
+      lucideSettings,
+      lucidePlus,
+      lucideMoon,
+      lucideSun,
+    }),
   ],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,12 +42,13 @@ import { TransactionEditor } from '../../features/transactions/transaction-edito
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly editor = inject(TransactionEditor);
+  protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
   protected readonly nav = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'lucideLayoutDashboard' },
-    { path: '/transactions', label: 'Transactions', icon: 'lucideListOrdered' },
-    { path: '/settings', label: 'Settings', icon: 'lucideSettings' },
+    { path: '/dashboard', label: 'Преглед', icon: 'lucideLayoutDashboard' },
+    { path: '/transactions', label: 'Разходи', icon: 'lucideListOrdered' },
+    { path: '/settings', label: 'Настройки', icon: 'lucideSettings' },
   ];
 
   constructor() {

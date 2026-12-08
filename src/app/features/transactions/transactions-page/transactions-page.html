@@ -1,5 +1,5 @@
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-2xl font-semibold tracking-tight">Transactions</h1>
+  <h1 class="text-2xl font-semibold tracking-tight">Разходи и приходи</h1>
   <app-month-switcher [(month)]="month" />
 </div>
 
@@ -14,8 +14,8 @@
         hlmInput
         type="search"
         class="w-full pl-8"
-        placeholder="Search notes, categories, people"
-        aria-label="Search"
+        placeholder="Търси по категория, бележка, човек"
+        aria-label="Търсене"
         [value]="search()"
         (input)="onSearch($event)"
       />
@@ -24,22 +24,22 @@
     <hlm-native-select
       class="sm:w-44"
       selectClass="w-full"
-      aria-label="Category"
+      aria-label="Категория"
       [value]="group()"
       (valueChange)="group.set($event ?? '')"
     >
-      <option hlmNativeSelectOption value="">All categories</option>
+      <option hlmNativeSelectOption value="">Всички категории</option>
       @for (name of store.groups(); track name) {
         <option hlmNativeSelectOption [value]="name">{{ name }}</option>
       }
     </hlm-native-select>
 
-    <div class="bg-muted flex gap-1 rounded-lg p-1" role="radiogroup" aria-label="Type">
+    <div class="bg-muted flex gap-1 rounded-lg p-1" role="radiogroup" aria-label="Вид">
       @for (option of typeOptions; track option) {
         <button
           type="button"
           role="radio"
-          class="rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors"
+          class="rounded-md px-3 py-1 text-sm font-medium transition-colors"
           [class]="
             type() === option
               ? 'bg-background shadow-sm'
@@ -48,15 +48,15 @@
           [attr.aria-checked]="type() === option"
           (click)="type.set(option)"
         >
-          {{ option }}
+          {{ typeLabels[option] }}
         </button>
       }
     </div>
   </div>
 
   <p class="text-muted-foreground mb-4 text-sm">
-    {{ summary().count }} transactions ·
-    <span class="text-emerald-600">+{{ summary().income | money }}</span> ·
+    {{ summary().count }} записа ·
+    <span class="text-positive">+{{ summary().income | money }}</span> ·
     <span>−{{ summary().expenses | money }}</span>
   </p>
 
@@ -65,11 +65,11 @@
   } @else {
     <div hlmEmpty class="rounded-xl border border-dashed">
       <div hlmEmptyHeader>
-        <h2 hlmEmptyTitle>No transactions</h2>
-        <p hlmEmptyDescription>Nothing matches this month and these filters.</p>
+        <h2 hlmEmptyTitle>Няма записи</h2>
+        <p hlmEmptyDescription>Нищо не съвпада с този месец и филтри.</p>
       </div>
       <div hlmEmptyContent>
-        <button hlmBtn (click)="editor.create()">Add a transaction</button>
+        <button hlmBtn (click)="editor.create()">Добави разход</button>
       </div>
     </div>
   }
