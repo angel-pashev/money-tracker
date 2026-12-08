@@ -11,6 +11,8 @@ import {
   spendingByGroup,
 } from '../../../core/analytics/ledger-analytics';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { recurringForMonth, RecurringDue as Due, toDraft } from '../../../core/recurring/recurring';
+import { RecurringStore } from '../../../core/recurring/recurring.store';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { LedgerState } from '../../../shared/components/ledger-state/ledger-state';
 import { MonthSwitcher } from '../../../shared/components/month-switcher/month-switcher';
@@ -27,6 +29,7 @@ import { TransactionEditor } from '../../transactions/transaction-editor.service
 import { CashflowChart } from '../components/cashflow-chart/cashflow-chart';
 import { CategoryBreakdown } from '../components/category-breakdown/category-breakdown';
 import { InsightsList } from '../components/insights-list/insights-list';
+import { RecurringDue } from '../components/recurring-due/recurring-due';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -42,6 +45,7 @@ import { InsightsList } from '../components/insights-list/insights-list';
     CashflowChart,
     CategoryBreakdown,
     InsightsList,
+    RecurringDue,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +65,28 @@ export default class DashboardPage {
   });
 
   private readonly transactions = this.store.transactions;
+  private readonly recurring = inject(RecurringStore);
+  protected readonly addingRecurring = signal(false);
+
+  /** Recurring payments, only for the month new entries go into (the sheet's month). */
+  protected readonly dues = computed(() => {
+    const entryMonth = this.store.writableMonth() ?? currentMonthKey();
+    if (this.month() !== entryMonth) return null;
+    return recurringForMonth(this.recurring.items(), this.transactions(), entryMonth, todayIso());
+  });
+
+  constructor() {
+    void this.recurring.load();
+  }
+
+  protected async addRecurring(entries: Due[]): Promise<void> {
+    this.addingRecurring.set(true);
+    try {
+      for (const entry of entries) await this.store.add(toDraft(entry.item, entry.date));
+    } finally {
+      this.addingRecurring.set(false);
+    }
+  }
   protected readonly totals = computed(() => monthTotals(this.transactions(), this.month()));
   protected readonly series = computed(() => monthlySeries(this.transactions(), this.month(), 6));
   protected readonly byGroup = computed(() =>

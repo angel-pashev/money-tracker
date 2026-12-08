@@ -1,0 +1,175 @@
+<h1 class="mb-6 text-2xl font-semibold tracking-tight">Повтарящи се плащания</h1>
+
+<div class="grid gap-6 lg:grid-cols-5 lg:items-start">
+  <section hlmCard class="lg:col-span-3">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Всеки месец</h2>
+      <p hlmCardDescription>
+        Наем, лизинг, абонаменти… Таблото показва кои са платени и кои предстоят. Пазят се в раздела
+        „Повтарящи“ на таблицата.
+      </p>
+    </div>
+    <div hlmCardContent>
+      <ul class="divide-border divide-y">
+        @for (item of sorted(); track item.id) {
+          <li class="flex items-center gap-3 py-2.5">
+            <span
+              class="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+              title="Ден от месеца"
+            >
+              {{ item.day }}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">{{ item.name }}</span>
+              <span class="text-muted-foreground block truncate text-xs">{{ label(item) }}</span>
+            </span>
+            <span
+              class="text-sm font-semibold tabular-nums"
+              [class.text-positive]="item.type === 'income'"
+            >
+              {{ item.type === 'income' ? '+' : '−' }}{{ item.amount | money }}
+            </span>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Редактирай"
+              (click)="edit(item)"
+            >
+              <ng-icon name="lucidePencil" />
+            </button>
+            <button
+              hlmBtn
+              [variant]="confirmingDelete() === item.id ? 'destructive' : 'ghost'"
+              size="icon-sm"
+              [attr.aria-label]="
+                confirmingDelete() === item.id ? 'Натисни пак за изтриване' : 'Изтрий'
+              "
+              [title]="confirmingDelete() === item.id ? 'Натисни пак за изтриване' : 'Изтрий'"
+              (click)="remove(item.id)"
+            >
+              <ng-icon name="lucideTrash2" />
+            </button>
+          </li>
+        } @empty {
+          <li class="text-muted-foreground py-2 text-sm">Още няма. Добави първото вдясно.</li>
+        }
+      </ul>
+      @if (sorted().length) {
+        <p class="text-muted-foreground mt-3 text-sm">
+          Общо на месец:
+          <span class="text-foreground font-medium">{{ monthlyTotal() | money }}</span>
+        </p>
+      }
+    </div>
+  </section>
+
+  <section hlmCard class="lg:col-span-2">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>{{ editingId() ? 'Редакция' : 'Ново плащане' }}</h2>
+    </div>
+    <div hlmCardContent>
+      <form [formRoot]="paymentForm" class="flex flex-col gap-4">
+        <div
+          class="bg-muted grid grid-cols-2 gap-1 rounded-lg p-1"
+          role="radiogroup"
+          aria-label="Вид"
+        >
+          @for (option of ['expense', 'income']; track option) {
+            <button
+              type="button"
+              role="radio"
+              class="rounded-md py-1.5 text-sm font-medium transition-colors"
+              [class]="
+                paymentForm.type().value() === option
+                  ? 'bg-background shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              "
+              [attr.aria-checked]="paymentForm.type().value() === option"
+              (click)="setType($any(option))"
+            >
+              {{ option === 'expense' ? 'Разход' : 'Приход' }}
+            </button>
+          }
+        </div>
+
+        <hlm-field>
+          <label hlmFieldLabel for="rp-name">Име</label>
+          <input hlmInput id="rp-name" placeholder="напр. Наем" [formField]="paymentForm.name" />
+          @if (paymentForm.name().touched() && paymentForm.name().errors().length) {
+            <p class="text-destructive text-sm">{{ paymentForm.name().errors()[0].message }}</p>
+          }
+        </hlm-field>
+
+        <hlm-field>
+          <label hlmFieldLabel for="rp-category">Категория</label>
+          <hlm-native-select
+            selectId="rp-category"
+            class="w-full"
+            [formField]="paymentForm.categoryKey"
+          >
+            <option hlmNativeSelectOption value="" disabled>Избери…</option>
+            @for (item of categoryGroups(); track item.group) {
+              @if (item.options.length === 1 && item.options[0].name === item.group) {
+                <option hlmNativeSelectOption [value]="item.options[0].key">
+                  {{ item.group }}
+                </option>
+              } @else {
+                <optgroup hlmNativeSelectOptGroup [label]="item.group">
+                  @for (option of item.options; track option.key) {
+                    <option hlmNativeSelectOption [value]="option.key">{{ option.name }}</option>
+                  }
+                </optgroup>
+              }
+            }
+          </hlm-native-select>
+          @if (paymentForm.categoryKey().touched() && paymentForm.categoryKey().errors().length) {
+            <p class="text-destructive text-sm">
+              {{ paymentForm.categoryKey().errors()[0].message }}
+            </p>
+          }
+        </hlm-field>
+
+        <div class="grid grid-cols-2 gap-4">
+          <hlm-field>
+            <label hlmFieldLabel for="rp-amount">Сума</label>
+            <input
+              hlmInput
+              id="rp-amount"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              placeholder="0.00"
+              [formField]="paymentForm.amount"
+            />
+            @if (paymentForm.amount().touched() && paymentForm.amount().errors().length) {
+              <p class="text-destructive text-sm">{{ paymentForm.amount().errors()[0].message }}</p>
+            }
+          </hlm-field>
+          <hlm-field>
+            <label hlmFieldLabel for="rp-day">Ден от месеца</label>
+            <input
+              hlmInput
+              id="rp-day"
+              type="number"
+              inputmode="numeric"
+              [formField]="paymentForm.day"
+            />
+            @if (paymentForm.day().touched() && paymentForm.day().errors().length) {
+              <p class="text-destructive text-sm">{{ paymentForm.day().errors()[0].message }}</p>
+            }
+          </hlm-field>
+        </div>
+
+        <div class="flex gap-2">
+          @if (editingId()) {
+            <button hlmBtn variant="outline" type="button" (click)="reset()">Отказ</button>
+          }
+          <button hlmBtn type="submit" class="flex-1">
+            {{ editingId() ? 'Запази' : 'Добави' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>

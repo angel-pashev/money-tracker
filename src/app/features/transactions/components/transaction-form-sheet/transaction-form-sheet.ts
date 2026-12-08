@@ -15,13 +15,12 @@ import {
 } from '../../../../core/models/ledger.models';
 import { LedgerStore } from '../../../../core/state/ledger.store';
 import { daysInMonth, monthKeyOf, monthLabel, todayIso } from '../../../../shared/utils/date.utils';
+import {
+  categoryKey,
+  categoryOptions,
+  splitCategoryKey,
+} from '../../../../shared/utils/category-options';
 import { EditorTarget, TransactionEditor } from '../../transaction-editor.service';
-
-const KEY_SEPARATOR = '||';
-
-function keyOf(item: Pick<Transaction, 'group' | 'category'>): string {
-  return `${item.group}${KEY_SEPARATOR}${item.category}`;
-}
 
 interface FormModel {
   type: TransactionType;
@@ -81,7 +80,7 @@ export class TransactionFormSheet {
     computation: (target) => {
       if (target?.mode === 'edit') {
         const { type, date, amount, person, note } = target.transaction;
-        return { type, date, amount, categoryKey: keyOf(target.transaction), person, note };
+        return { type, date, amount, categoryKey: categoryKey(target.transaction), person, note };
       }
       return {
         type: target?.type ?? 'expense',
@@ -124,23 +123,10 @@ export class TransactionFormSheet {
    */
   protected readonly categoryGroups = computed(() => {
     const type = this.model().type;
-    const items = this.store.categories().filter((c) => c.type === type);
     const target = this.target();
-    if (target?.mode === 'edit' && target.transaction.type === type) {
-      const { group, category } = target.transaction;
-      items.push({ group, name: category, type, monthlyBudget: null });
-    }
-
-    const groups = new Map<string, Map<string, string>>();
-    for (const item of items) {
-      const options = groups.get(item.group) ?? new Map<string, string>();
-      options.set(keyOf({ group: item.group, category: item.name }), item.name);
-      groups.set(item.group, options);
-    }
-    return [...groups].map(([group, options]) => ({
-      group,
-      options: [...options].map(([key, name]) => ({ key, name })),
-    }));
+    const extra =
+      target?.mode === 'edit' && target.transaction.type === type ? target.transaction : null;
+    return categoryOptions(this.store.categories(), type, extra);
   });
 
   protected setType(type: TransactionType): void {
@@ -176,13 +162,13 @@ export class TransactionFormSheet {
   private save(): void {
     if (this.isLocked()) return;
     const target = this.target();
-    const { categoryKey, ...value } = this.model();
-    const [group, category] = categoryKey.split(KEY_SEPARATOR);
+    const { categoryKey: key, ...value } = this.model();
+    const { group, category } = splitCategoryKey(key);
     const draft: TransactionDraft = {
       ...value,
       amount: Math.round((value.amount ?? 0) * 100) / 100,
       group,
-      category: category ?? group,
+      category,
       note: value.note.trim(),
     };
 
