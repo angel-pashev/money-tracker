@@ -3,7 +3,8 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist/money-tracker/browser",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "crons": [{ "path": "/api/push-cron", "schedule": "0 6 * * *" }],
   "headers": [
     {
       "source": "/(ngsw-worker.js|ngsw.json|index.html)",

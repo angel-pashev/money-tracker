@@ -17,4 +17,7 @@ export const environment: AppConfig = {
   /** Values for the "person" column (who paid / who it's for). */
   people: ['Общи', 'Ангел', 'Деси'],
   sheetLayout: 'grid',
+  /** Push notifications: must match `VAPID_PUBLIC_KEY` in Vercel. */
+  pushPublicKey:
+    'BFtQBFuV1QSVi3xyaPbTlKuNDfLrrhaHtAYKd47fZXvHYwZXWc3NCWaBKdGQz3Nv9YyEk7yGKLKMAQktO8Wkuu8',
 };

@@ -17,14 +17,16 @@ export class RecurringStore {
   private readonly demo = isDemoMode(inject(APP_CONFIG));
 
   private readonly _items = signal<RecurringPayment[]>([]);
-  private loaded = false;
+  private readonly _loaded = signal(false);
   readonly items = this._items.asReadonly();
+  /** True once the list was read (an empty list then really means no payments). */
+  readonly loaded = this._loaded.asReadonly();
 
   async load(force = false): Promise<void> {
-    if (this.loaded && !force) return;
+    if (this._loaded() && !force) return;
     try {
       this._items.set(this.demo ? this.readDemo() : await this.readSheet());
-      this.loaded = true;
+      this._loaded.set(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Повтарящите не се заредиха');
     }

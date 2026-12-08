@@ -13,6 +13,11 @@ export interface AppConfig {
    * `list`: one row per transaction in a `Транзакции` tab.
    */
   sheetLayout: 'grid' | 'list';
+  /**
+   * Public half of the push key pair (the private half is `VAPID_PRIVATE_KEY` in Vercel).
+   * Empty = no push notifications.
+   */
+  pushPublicKey: string;
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {

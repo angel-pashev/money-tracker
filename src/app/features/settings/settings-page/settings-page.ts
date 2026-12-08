@@ -11,12 +11,13 @@ import { APP_VERSION } from '../../../core/changelog/changelog';
 import { WhatsNew } from '../../../core/changelog/whats-new.service';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { ThemePreference, ThemeService } from '../../../core/theme/theme.service';
+import { PushSettings } from '../components/push-settings/push-settings';
 import { downloadFile, toCsv } from '../../../shared/utils/csv';
 import { monthLabel, todayIso } from '../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [RouterLink, HlmCardImports, HlmButtonImports],
+  imports: [RouterLink, HlmCardImports, HlmButtonImports, PushSettings],
   templateUrl: './settings-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

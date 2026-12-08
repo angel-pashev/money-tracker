@@ -158,6 +158,8 @@ src/app/
     settings/                reload, export CSV, theme, sign out
 libs/ui/                     Spartan helm components (generated, ours to edit)
 apps-script/Code.gs          scheduled jobs that run inside the sheet
+api/push.mjs                 register / remove a phone for push, send a test (Vercel)
+api/push-cron.mjs            daily: send the reminders due today (Vercel cron)
 tools/import_old_sheet.py    one-off converter from the old sheet layout
 ```
 
@@ -185,10 +187,27 @@ UI (components) ──► LedgerStore (signals) ──► LedgerRepository
 - A `401` (token expired after ~1h) signs the user out and sends them to the login page.
   Signing in again doesn't show the consent screen again.
 
+## Push notifications
+
+```
+app (Settings → Известия) ── push address + reminders ──► /api/push ──► Vercel Blob (one file per phone)
+Vercel cron, daily ──► /api/push-cron ──► Google / Apple push service ──► phone ──► service worker shows it
+```
+
+- The browser gets the push address from Google/Apple (`SwPush.requestSubscription`);
+  the app sends it with the reminder list to `/api/push`, and again whenever either
+  changes (checked each time the app opens).
+- `/api/push` only accepts callers whose Google token can open the spreadsheet;
+  `/api/push-cron` only Vercel's `CRON_SECRET`.
+- No checks against the sheet: reminders fire on their days. The Apps Script emails are
+  the ones that check whether a payment was entered.
+- Angular's service worker shows the notification and opens the app on tap
+  (`notification.data.onActionClick`), so there's no custom worker code.
+
 ## Backups
 
 1. **Google Sheets version history**: automatic, restores any point in time.
-2. **Weekly copy** of the whole file into a Drive folder (`backupSpreadsheet`, keeps 12).
+2. **Weekly copy** of the whole file into a Drive folder (`backupSpreadsheet`, keeps 4).
 3. **Export CSV** from Settings: opens in Excel.
 
 ## Migrating off Sheets later

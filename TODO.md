@@ -10,11 +10,9 @@ for how things fit together.
 - **Budgets in the app.** Set a monthly limit per group in Settings, saved to a
   `Категории` tab (`group | name | type | monthly_budget`). Warnings already work as soon
   as budgets exist; today they can only be typed into the sheet.
-- **Push notifications** for the same reminders the Apps Script emails send (repeating
-  payments, close the month). Apps Script can't sign Web Push messages, so: the app
-  subscribes (Angular service worker) and saves the subscription in an `Известия` tab;
-  Apps Script decides what to send and calls a small Vercel function (`/api/push`, shared
-  secret, VAPID keys in env vars) that delivers it. iPhone: only from the Home Screen app.
+- **Smarter push notifications.** Today they fire on fixed days without checking the
+  sheet ("pay the rent if you haven't yet"). Skipping paid ones would need the server to
+  read the sheet (a service account) or Apps Script to trigger the sends.
 
 ## Sign-in lasts 1 hour
 

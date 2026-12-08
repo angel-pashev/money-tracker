@@ -13,6 +13,7 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { AuthService } from '../../core/auth/auth.service';
 import { WhatsNew } from '../../core/changelog/whats-new.service';
+import { PushNotifications } from '../../core/push/push-notifications.service';
 import { LedgerStore } from '../../core/state/ledger.store';
 import { WhatsNewDialog } from '../../shared/components/whats-new-dialog/whats-new-dialog';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -61,6 +62,8 @@ export class Shell {
     const store = inject(LedgerStore);
     if (store.status() === 'idle') void store.load();
     inject(WhatsNew).showIfNew();
+    // Re-sends this phone's push address and reminders when they changed.
+    inject(PushNotifications);
 
     // Session expired or signed out somewhere: back to the login page.
     effect(() => {

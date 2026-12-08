@@ -1,0 +1,72 @@
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle>Известия</h2>
+    <p hlmCardDescription>
+      Напомняния на това устройство в избраните дни, около 9 сутринта, дори когато приложението е
+      затворено. Не проверяват дали е платено: това правят имейлите.
+    </p>
+  </div>
+  <div hlmCardContent class="flex flex-col gap-4">
+    @if (!push.supported) {
+      <p class="text-muted-foreground text-sm">
+        @if (needsHomeScreen) {
+          На iPhone известията работят само от приложението на началния екран: Сподели → Добави към
+          началния екран, после го отвори оттам.
+        } @else {
+          Известията не са налични тук (демо режим или браузър без известия).
+        }
+      </p>
+    } @else if (push.permission() === 'denied') {
+      <p class="text-muted-foreground text-sm">
+        Известията са блокирани за този сайт. Разреши ги от настройките на браузъра (иконата до
+        адреса → Известия) и опитай пак.
+      </p>
+    } @else if (!push.enabled()) {
+      <button hlmBtn class="self-start" [disabled]="push.busy()" (click)="enable()">
+        Включи на това устройство
+      </button>
+    } @else {
+      <ul class="flex flex-col gap-3">
+        @for (option of push.options(); track option.id) {
+          <li class="flex items-start gap-3">
+            <input
+              type="checkbox"
+              class="accent-primary mt-1 size-4 shrink-0"
+              [id]="'push-' + option.id"
+              [checked]="option.enabled"
+              (change)="toggle(option.id, $event)"
+            />
+            <label class="min-w-0 flex-1" [for]="'push-' + option.id">
+              <span class="block text-sm font-medium">{{ option.title }}</span>
+              <span class="text-muted-foreground block text-xs">{{ option.body }}</span>
+            </label>
+            <input
+              hlmInput
+              class="h-8 w-20 shrink-0 text-center text-sm"
+              inputmode="numeric"
+              aria-label="Дни от месеца"
+              [value]="option.days.join(', ')"
+              [disabled]="!option.enabled"
+              (change)="setDays(option.id, $event)"
+            />
+          </li>
+        } @empty {
+          <li class="text-muted-foreground text-sm">
+            Добави повтарящи се плащания, за да има напомняния.
+          </li>
+        }
+      </ul>
+      <p class="text-muted-foreground text-xs">
+        Числата са дни от месеца, например „3, 7“. По подразбиране: 4 дни преди срока и в деня.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn variant="outline" [disabled]="push.busy()" (click)="test()">
+          Изпрати пробно
+        </button>
+        <button hlmBtn variant="ghost" [disabled]="push.busy()" (click)="disable()">
+          Изключи на това устройство
+        </button>
+      </div>
+    }
+  </div>
+</section>

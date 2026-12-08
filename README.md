@@ -94,6 +94,21 @@ own Gmail:
 2. Add the Vercel URL to the OAuth client's authorized JavaScript origins.
 3. On your phones: open the site → _Add to Home Screen_.
 
+### Push notifications (optional)
+
+Reminders on fixed days of the month (repeating payments, close the month), sent by a
+daily Vercel cron job (`api/push-cron.mjs`, ~08:00–10:00 Sofia time) through Google's or
+Apple's push service. Each phone turns them on in **Settings → Известия**.
+
+1. Vercel → project → **Storage** → Create **Blob** store, access **Private**, connect it to
+   the project (adds `BLOB_READ_WRITE_TOKEN`).
+2. Vercel → project → Settings → **Environment Variables**:
+   - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`: generate once with
+     `npx web-push generate-vapid-keys`; the public key must also be `pushPublicKey` in
+     `src/environments/environment.ts`.
+   - `CRON_SECRET`: any long random string (Vercel sends it to the cron job).
+3. Redeploy. Then on each phone: Settings → Известия → Включи → Изпрати пробно.
+
 ## Project layout
 
 ```
@@ -102,6 +117,7 @@ src/app/shared     reusable components, pipes, utils
 src/app/layout     app shell (nav, add button, add/edit sheet)
 src/app/features   lazy-loaded pages: auth, dashboard, transactions, year, recurring, close-month, settings
 libs/ui            Spartan UI helm components (generated; add more with `npx ng g @spartan-ng/cli:ui <name>`)
-apps-script        Google Apps Script jobs for the sheet
+apps-script        Google Apps Script jobs for the sheet (emails, backups)
+api                Vercel functions: push notifications (register a phone, daily cron)
 tools              one-off import from the old sheet layout (Python)
 ```
