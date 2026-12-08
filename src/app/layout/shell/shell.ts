@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideChartColumn,
   lucideLayoutDashboard,
   lucideListOrdered,
   lucideMoon,
@@ -30,6 +31,7 @@ import { TransactionEditor } from '../../features/transactions/transaction-edito
     provideIcons({
       lucideLayoutDashboard,
       lucideListOrdered,
+      lucideChartColumn,
       lucideSettings,
       lucidePlus,
       lucideMoon,
@@ -48,6 +50,7 @@ export class Shell {
   protected readonly nav = [
     { path: '/dashboard', label: 'Преглед', icon: 'lucideLayoutDashboard' },
     { path: '/transactions', label: 'Разходи', icon: 'lucideListOrdered' },
+    { path: '/year', label: 'Година', icon: 'lucideChartColumn' },
     { path: '/settings', label: 'Настройки', icon: 'lucideSettings' },
   ];
 

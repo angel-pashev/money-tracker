@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transactions/transactions-page/transactions-page'),
       },
       {
+        path: 'year',
+        title: 'Година · Money Tracker',
+        loadComponent: () => import('./features/year/year-page'),
+      },
+      {
         path: 'recurring',
         title: 'Повтарящи · Money Tracker',
         loadComponent: () => import('./features/recurring/recurring-page'),
