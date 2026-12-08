@@ -74,12 +74,18 @@ access to the sheet).
 ### 4. Automation (optional)
 
 In the sheet: **Extensions → Apps Script**, paste [apps-script/Code.gs](apps-script/Code.gs),
-set `CONFIG.recipients`, run `installTriggers` once and accept the permissions.
-You get budget alerts, a Sunday summary email, weekly backups to Drive, and ids
-filled in for rows typed by hand.
+set the project's time zone to Sofia, run `previewEmails` once (accept the permissions;
+it sends every email it would send today, only to you), then run `installTriggers`.
+It reads `Общи`, the year tabs and `Повтарящи` (the `grid` layout) and sends from your
+own Gmail:
 
-> The script reads the `Транзакции` tab, so today only `backupSpreadsheet` is useful with
-> the `grid` layout.
+- a Sunday summary: the month so far, the last 7 days, each group against its usual month;
+- daily reminders, each sent once: repeating payments 3 days before their day, on the day
+  and when late (until entered); a group well above its usual month or over budget;
+  a finished month that isn't closed;
+- a weekly copy of the spreadsheet in Drive.
+
+`CONFIG.recipients` empty = only the account that installed it.
 
 ## Deploy to Vercel
 

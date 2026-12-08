@@ -23,7 +23,7 @@ fix typos, or build a pivot table whenever we want.
 | **Angular SPA, no backend**               | Each person signs in with Google in the browser; the app calls the Sheets API with _their own_ token. No server and no secrets in the frontend.                        |
 | **Spartan UI (brain + helm) on Tailwind** | shadcn-style components we own (copied into `libs/ui`); same stack as our other project. Charts use Spartan's chart helm (TanStack Charts) with the same theme tokens. |
 | **Vercel hosting**                        | Static build, free tier, preview deploys. Revisit only if we ever monetize.                                                                                            |
-| **Apps Script for scheduled jobs**        | Runs inside the sheet on Google's timers: alerts, weekly email, backups, filling missing ids. Still no server.                                                         |
+| **Apps Script for scheduled jobs**        | Runs inside the sheet on Google's timers and sends from the owner's Gmail: reminders, weekly email, backups. Still no server.                                          |
 | **Storage behind one interface**          | `LedgerRepository` is the only seam. Moving to Supabase or Postgres + .NET later = one new class + one provider change.                                                |
 
 ## Security model
@@ -104,8 +104,7 @@ Rules that keep it robust:
 - Rows are matched by **`id`**, never by row number: the app re-reads the id column
   right before an update or delete, so sorting or editing the sheet by hand in between
   is safe.
-- Rows without an `id` or a valid date are ignored (totals, notes). The Apps Script
-  `fillMissingIds` job gives ids to rows typed by hand, so the app picks them up.
+- Rows without an `id` or a valid date are ignored (totals, notes).
 - Dates are read as serial numbers or text (ISO or day-first); amounts tolerate
   `1.234,56`, `1,234.56` and currency symbols.
 
