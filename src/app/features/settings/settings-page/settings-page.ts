@@ -7,6 +7,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { APP_CONFIG, isDemoMode } from '../../../core/config/app-config';
 import { resetDemoData } from '../../../core/data/demo/demo-ledger.repository';
 import { TRANSACTION_HEADERS } from '../../../core/data/sheets/sheet-mapping';
+import { APP_VERSION } from '../../../core/changelog/changelog';
+import { WhatsNew } from '../../../core/changelog/whats-new.service';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { ThemePreference, ThemeService } from '../../../core/theme/theme.service';
 import { downloadFile, toCsv } from '../../../shared/utils/csv';
@@ -24,6 +26,8 @@ export default class SettingsPage {
   private readonly router = inject(Router);
   private readonly config = inject(APP_CONFIG);
   protected readonly theme = inject(ThemeService);
+  protected readonly whatsNew = inject(WhatsNew);
+  protected readonly version = APP_VERSION;
   protected readonly canCloseMonth = !isDemoMode(this.config) && this.config.sheetLayout === 'grid';
   protected readonly sheetMonth = computed(() => {
     const month = this.store.writableMonth();

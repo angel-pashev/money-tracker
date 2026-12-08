@@ -12,7 +12,9 @@ import {
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { AuthService } from '../../core/auth/auth.service';
+import { WhatsNew } from '../../core/changelog/whats-new.service';
 import { LedgerStore } from '../../core/state/ledger.store';
+import { WhatsNewDialog } from '../../shared/components/whats-new-dialog/whats-new-dialog';
 import { ThemeService } from '../../core/theme/theme.service';
 import { TransactionFormSheet } from '../../features/transactions/components/transaction-form-sheet/transaction-form-sheet';
 import { TransactionEditor } from '../../features/transactions/transaction-editor.service';
@@ -26,6 +28,7 @@ import { TransactionEditor } from '../../features/transactions/transaction-edito
     NgIcon,
     HlmButtonImports,
     TransactionFormSheet,
+    WhatsNewDialog,
   ],
   providers: [
     provideIcons({
@@ -57,6 +60,7 @@ export class Shell {
   constructor() {
     const store = inject(LedgerStore);
     if (store.status() === 'idle') void store.load();
+    inject(WhatsNew).showIfNew();
 
     // Session expired or signed out somewhere: back to the login page.
     effect(() => {
