@@ -8,8 +8,8 @@ import type { AppConfig } from '../app/core/config/app-config';
  * Leave `googleClientId` empty to run in demo mode with local sample data.
  */
 export const environment: AppConfig = {
-  googleClientId: '',
-  spreadsheetId: '',
+  googleClientId: '667505026990-32vra5dgsv19ssq5ef7p3nhnsa8kbjlv.apps.googleusercontent.com',
+  spreadsheetId: '1kfb1tuOQxlLp9KonmqKa9oNywjiGUp-Ts8Hte4i7WKk',
   /** Emails allowed into the app. Empty = anyone who can sign in (Google still guards the sheet). */
   allowedEmails: [],
   currency: 'EUR',
