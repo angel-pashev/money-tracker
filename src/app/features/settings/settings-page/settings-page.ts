@@ -1,20 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { toast } from '@spartan-ng/brain/sonner';
 import { AuthService } from '../../../core/auth/auth.service';
-import { APP_CONFIG } from '../../../core/config/app-config';
+import { APP_CONFIG, isDemoMode } from '../../../core/config/app-config';
 import { resetDemoData } from '../../../core/data/demo/demo-ledger.repository';
 import { TRANSACTION_HEADERS } from '../../../core/data/sheets/sheet-mapping';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { ThemePreference, ThemeService } from '../../../core/theme/theme.service';
 import { downloadFile, toCsv } from '../../../shared/utils/csv';
-import { todayIso } from '../../../shared/utils/date.utils';
+import { monthLabel, todayIso } from '../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [HlmCardImports, HlmButtonImports],
+  imports: [RouterLink, HlmCardImports, HlmButtonImports],
   templateUrl: './settings-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -24,6 +24,11 @@ export default class SettingsPage {
   private readonly router = inject(Router);
   private readonly config = inject(APP_CONFIG);
   protected readonly theme = inject(ThemeService);
+  protected readonly canCloseMonth = !isDemoMode(this.config) && this.config.sheetLayout === 'grid';
+  protected readonly sheetMonth = computed(() => {
+    const month = this.store.writableMonth();
+    return month ? monthLabel(month, this.config.locale) : null;
+  });
   protected readonly themeOptions: { value: ThemePreference; label: string }[] = [
     { value: 'light', label: 'Светла' },
     { value: 'dark', label: 'Тъмна' },

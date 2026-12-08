@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transactions/transactions-page/transactions-page'),
       },
       {
+        path: 'close-month',
+        title: 'Приключване · Money Tracker',
+        loadComponent: () => import('./features/close-month/close-month-page'),
+      },
+      {
         path: 'settings',
         title: 'Настройки · Money Tracker',
         loadComponent: () => import('./features/settings/settings-page/settings-page'),

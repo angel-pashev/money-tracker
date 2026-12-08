@@ -5,6 +5,15 @@
 
 <app-ledger-state>
   <div class="flex flex-col gap-6">
+    @if (unclosedMonth(); as unclosed) {
+      <div hlmAlert class="border-warning/40 bg-warning/5">
+        <p hlmAlertTitle>{{ unclosed }} още не е приключен</p>
+        <p hlmAlertDescription>
+          Докато не го приключиш, новите разходи не могат да се добавят за текущия месец.
+          <a routerLink="/close-month" class="text-foreground font-medium underline">Приключи го</a>
+        </p>
+      </div>
+    }
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       @for (stat of stats(); track stat.label) {
         <app-stat-card

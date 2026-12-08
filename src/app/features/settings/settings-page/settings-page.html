@@ -26,6 +26,21 @@
     </div>
   </section>
 
+  @if (canCloseMonth) {
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h2 hlmCardTitle>Месец</h2>
+        <p hlmCardDescription>
+          „Общи“ е на {{ sheetMonth() ?? '…' }}. В края на месеца сумите отиват в годишния раздел, а
+          дните се изчистват.
+        </p>
+      </div>
+      <div hlmCardContent>
+        <a hlmBtn variant="outline" routerLink="/close-month">Приключи месеца…</a>
+      </div>
+    </section>
+  }
+
   <section hlmCard>
     <div hlmCardHeader>
       <h2 hlmCardTitle>Тема</h2>

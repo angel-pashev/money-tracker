@@ -30,6 +30,15 @@ import {
 const GRID_RANGE = 'A1:AH300';
 const YEAR_TAB_RANGE = 'A1:AA80';
 
+export interface Workbook {
+  locale: string;
+  sheets: { sheetId: number; title: string; index: number }[];
+  grid: { formulas: Row[]; values: Row[] };
+  tabs: YearTab[];
+  /** The `Категории` tab, when there is one. */
+  categoryRows: Row[] | null;
+}
+
 interface LoadedState {
   gridMonth: string;
   decimalComma: boolean;
@@ -53,29 +62,7 @@ export class GridLedgerRepository extends LedgerRepository {
   private state: LoadedState | null = null;
 
   async load(): Promise<LedgerData> {
-    const { locale, sheets } = await this.api.metadata();
-    const titles = sheets.map((s) => s.title);
-    if (!titles.includes(GRID_SHEET)) throw new Error(`Няма раздел „${GRID_SHEET}“ в таблицата.`);
-
-    const yearTitles = titles.filter((t) => yearTabMonths(t));
-    const hasCategories = titles.includes(CATEGORIES_SHEET);
-    const ranges = [
-      a1(GRID_SHEET, GRID_RANGE),
-      ...yearTitles.map((t) => a1(t, YEAR_TAB_RANGE)),
-      ...(hasCategories ? [a1(CATEGORIES_SHEET, 'A:Z')] : []),
-    ];
-    const [formulas, values] = await Promise.all([
-      this.api.batchGet(ranges, 'FORMULA'),
-      this.api.batchGet(ranges, 'UNFORMATTED_VALUE'),
-    ]);
-
-    const tabs: YearTab[] = yearTitles.map((title, i) => ({
-      title,
-      months: yearTabMonths(title)!,
-      formulas: formulas[i + 1] ?? [],
-      values: values[i + 1] ?? [],
-    }));
-    const grid = { formulas: formulas[0] ?? [], values: values[0] ?? [] };
+    const { locale, grid, tabs, categoryRows: categorySheet } = await this.readWorkbook();
     const gridMonth = findGridMonth(tabs, currentMonthKey());
 
     const salaryTab = tabs.find((t) => salaryCell(t, gridMonth));
@@ -102,9 +89,41 @@ export class GridLedgerRepository extends LedgerRepository {
       categories: gridCategories(
         grid.formulas,
         !!salaryRef,
-        hasCategories ? budgets(values.at(-1) ?? []) : [],
+        categorySheet ? budgets(categorySheet) : [],
       ),
       writableMonth: gridMonth,
+    };
+  }
+
+  /** Fresh read of `Общи`, every year tab and the optional `Категории` tab. */
+  async readWorkbook(): Promise<Workbook> {
+    const { locale, sheets } = await this.api.metadata();
+    const titles = sheets.map((s) => s.title);
+    if (!titles.includes(GRID_SHEET)) throw new Error(`Няма раздел „${GRID_SHEET}“ в таблицата.`);
+
+    const yearTitles = titles.filter((t) => yearTabMonths(t));
+    const hasCategories = titles.includes(CATEGORIES_SHEET);
+    const ranges = [
+      a1(GRID_SHEET, GRID_RANGE),
+      ...yearTitles.map((t) => a1(t, YEAR_TAB_RANGE)),
+      ...(hasCategories ? [a1(CATEGORIES_SHEET, 'A:Z')] : []),
+    ];
+    const [formulas, values] = await Promise.all([
+      this.api.batchGet(ranges, 'FORMULA'),
+      this.api.batchGet(ranges, 'UNFORMATTED_VALUE'),
+    ]);
+
+    return {
+      locale,
+      sheets,
+      grid: { formulas: formulas[0] ?? [], values: values[0] ?? [] },
+      tabs: yearTitles.map((title, i) => ({
+        title,
+        months: yearTabMonths(title)!,
+        formulas: formulas[i + 1] ?? [],
+        values: values[i + 1] ?? [],
+      })),
+      categoryRows: hasCategories ? (values.at(-1) ?? []) : null,
     };
   }
 

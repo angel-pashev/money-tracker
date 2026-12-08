@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { buildInsights } from '../../../core/analytics/insights';
@@ -16,7 +17,12 @@ import { MonthSwitcher } from '../../../shared/components/month-switcher/month-s
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
 import { TransactionList } from '../../../shared/components/transaction-list/transaction-list';
 import { createMoneyFormatter } from '../../../shared/pipes/money.pipe';
-import { currentMonthKey, monthKeyOf, todayIso } from '../../../shared/utils/date.utils';
+import {
+  currentMonthKey,
+  monthKeyOf,
+  monthLabel,
+  todayIso,
+} from '../../../shared/utils/date.utils';
 import { TransactionEditor } from '../../transactions/transaction-editor.service';
 import { CashflowChart } from '../components/cashflow-chart/cashflow-chart';
 import { CategoryBreakdown } from '../components/category-breakdown/category-breakdown';
@@ -26,6 +32,7 @@ import { InsightsList } from '../components/insights-list/insights-list';
   selector: 'app-dashboard-page',
   imports: [
     RouterLink,
+    HlmAlertImports,
     HlmCardImports,
     HlmButtonImports,
     LedgerState,
@@ -42,9 +49,16 @@ import { InsightsList } from '../components/insights-list/insights-list';
 export default class DashboardPage {
   private readonly store = inject(LedgerStore);
   protected readonly editor = inject(TransactionEditor);
-  private readonly money = createMoneyFormatter(inject(APP_CONFIG));
+  private readonly config = inject(APP_CONFIG);
+  private readonly locale = this.config.locale;
+  private readonly money = createMoneyFormatter(this.config);
 
   protected readonly month = signal(currentMonthKey());
+  /** The calendar moved on but `Общи` still holds an earlier month. */
+  protected readonly unclosedMonth = computed(() => {
+    const month = this.store.writableMonth();
+    return month && month < currentMonthKey() ? monthLabel(month, this.locale) : null;
+  });
 
   private readonly transactions = this.store.transactions;
   protected readonly totals = computed(() => monthTotals(this.transactions(), this.month()));

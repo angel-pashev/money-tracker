@@ -26,12 +26,15 @@ export class SheetsApi {
   private readonly base = `${API}/${inject(APP_CONFIG).spreadsheetId}`;
 
   /** Tab titles and ids plus the spreadsheet locale (decides the decimal separator in formulas). */
-  async metadata(): Promise<{ locale: string; sheets: { sheetId: number; title: string }[] }> {
+  async metadata(): Promise<{
+    locale: string;
+    sheets: { sheetId: number; title: string; index: number }[];
+  }> {
     const result = await this.call(
       this.http.get<{
         properties: { locale: string };
-        sheets: { properties: { sheetId: number; title: string } }[];
-      }>(`${this.base}?fields=properties.locale,sheets.properties(sheetId,title)`, {
+        sheets: { properties: { sheetId: number; title: string; index: number } }[];
+      }>(`${this.base}?fields=properties.locale,sheets.properties(sheetId,title,index)`, {
         headers: this.headers(),
       }),
     );
