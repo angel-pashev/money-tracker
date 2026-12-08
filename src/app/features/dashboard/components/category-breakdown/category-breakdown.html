@@ -1,0 +1,24 @@
+<ul class="flex flex-col gap-4">
+  @for (row of rows(); track row.category) {
+    <li>
+      <div class="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+        <span class="font-medium">{{ row.category }}</span>
+        <span class="tabular-nums">
+          {{ row.spent | money }}
+          @if (row.budget) {
+            <span class="text-muted-foreground">/ {{ row.budget | money }}</span>
+          }
+        </span>
+      </div>
+      <hlm-progress [value]="row.percent" [attr.aria-label]="row.category">
+        <hlm-progress-indicator
+          [class.bg-destructive]="row.status === 'over'"
+          [class.bg-amber-500]="row.status === 'close'"
+          [class.bg-muted-foreground]="row.status === 'none'"
+        />
+      </hlm-progress>
+    </li>
+  } @empty {
+    <li class="text-muted-foreground text-sm">No expenses this month yet.</li>
+  }
+</ul>

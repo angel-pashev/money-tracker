@@ -1,0 +1,81 @@
+# Money Tracker
+
+Household money tracker that uses a **Google Sheet as its database**. Angular 22 +
+Spartan UI + Tailwind, hosted on Vercel. See [ARCHITECTURE.md](ARCHITECTURE.md) for the
+idea and the design decisions.
+
+## Run it
+
+```bash
+npm install
+npm start          # http://localhost:4200
+npm test           # unit tests (Vitest)
+npm run build      # production build → dist/money-tracker/browser
+```
+
+With no Google settings configured the app runs in **demo mode**: sample data stored in
+your browser, no sign-in needed. Everything works except saving to a real sheet.
+
+## Connect the real spreadsheet
+
+### 1. Prepare the sheet
+
+Add a `Transactions` tab with this header row (order doesn't matter):
+
+```
+id | date | type | amount | category | person | note | created_at | created_by
+```
+
+Optionally add a `Categories` tab: `name | type | monthly_budget`.
+
+### 2. Google Cloud (one time, ~15 min, free)
+
+1. <https://console.cloud.google.com> → create a project (e.g. "money-tracker").
+2. **APIs & Services → Library** → enable **Google Sheets API**.
+3. **Google Auth Platform / OAuth consent screen**: user type *External*, keep it in
+   **Testing**, add both of your Google accounts as **test users**.
+4. **Credentials → Create credentials → OAuth client ID → Web application**.
+   - Authorized JavaScript origins: `http://localhost:4200` and your Vercel URL
+     (e.g. `https://money-tracker-xxx.vercel.app`).
+5. Copy the **Client ID**.
+
+### 3. Configure the app
+
+Edit [src/environments/environment.ts](src/environments/environment.ts):
+
+```ts
+googleClientId: '1234-abc.apps.googleusercontent.com',
+spreadsheetId: '<the long id in the sheet URL: /spreadsheets/d/<THIS>/edit>',
+allowedEmails: ['you@gmail.com', 'partner@gmail.com'],
+currency: 'EUR',
+locale: 'en-GB',
+people: ['Shared', 'You', 'Partner'],
+```
+
+Neither value is secret; access is enforced by Google (the signed-in user needs edit
+access to the sheet).
+
+### 4. Automation (optional)
+
+In the sheet: **Extensions → Apps Script**, paste [apps-script/Code.gs](apps-script/Code.gs),
+set `CONFIG.recipients`, run `installTriggers` once and accept the permissions.
+You get budget alerts, a Sunday summary email, weekly backups to Drive, and ids
+filled in for rows typed by hand.
+
+## Deploy to Vercel
+
+1. Push the repo to GitHub and import it in Vercel. [vercel.json](vercel.json) already
+   sets the build command, output folder and SPA rewrites.
+2. Add the Vercel URL to the OAuth client's authorized JavaScript origins.
+3. On your phones: open the site → *Add to Home Screen*.
+
+## Project layout
+
+```
+src/app/core       config, auth, models, data (repository seam), store, analytics
+src/app/shared     reusable components, pipes, utils
+src/app/layout     app shell (nav, add button, add/edit sheet)
+src/app/features   lazy-loaded pages: auth, dashboard, transactions, settings
+libs/ui            Spartan UI helm components (generated; add more with `npx ng g @spartan-ng/cli:ui <name>`)
+apps-script        Google Apps Script jobs for the sheet
+```

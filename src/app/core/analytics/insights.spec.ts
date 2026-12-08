@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { Category, Transaction } from '../models/ledger.models';
+import { buildInsights, monthProgress } from './insights';
+import { monthTotals, spendingByCategory } from './ledger-analytics';
+
+let n = 0;
+function tx(
+  date: string,
+  amount: number,
+  category: string,
+  type: Transaction['type'] = 'expense',
+): Transaction {
+  return {
+    id: `t${++n}`,
+    date,
+    amount,
+    category,
+    type,
+    person: '',
+    note: '',
+    createdAt: '',
+    createdBy: '',
+  };
+}
+
+const money = (v: number) => v.toFixed(0);
+const categories: Category[] = [{ name: 'Groceries', type: 'expense', monthlyBudget: 400 }];
+
+describe('ledger analytics', () => {
+  it('sums income and expenses per month', () => {
+    const totals = monthTotals(
+      [
+        tx('2026-03-01', 1000, 'Salary', 'income'),
+        tx('2026-03-02', 250, 'Rent'),
+        tx('2026-04-01', 99, 'Rent'),
+      ],
+      '2026-03',
+    );
+    expect(totals).toEqual({ month: '2026-03', income: 1000, expenses: 250, net: 750 });
+  });
+
+  it('averages a category over previous months that have data', () => {
+    const [groceries] = spendingByCategory(
+      [
+        tx('2026-01-10', 300, 'Groceries'),
+        tx('2026-02-10', 500, 'Groceries'),
+        tx('2026-03-10', 100, 'Groceries'),
+      ],
+      categories,
+      '2026-03',
+    );
+    expect(groceries).toMatchObject({ spent: 100, budget: 400, average: 400 });
+  });
+});
+
+describe('insights', () => {
+  it('computes month progress', () => {
+    expect(monthProgress('2026-03', '2026-04-02')).toBe(1);
+    expect(monthProgress('2026-03', '2026-03-31')).toBe(1);
+    expect(monthProgress('2026-04', '2026-04-15')).toBe(0.5);
+  });
+
+  it('warns when a category is over budget', () => {
+    const insights = buildInsights(
+      [tx('2026-03-10', 450, 'Groceries')],
+      categories,
+      '2026-03',
+      '2026-04-01',
+      money,
+    );
+    expect(insights[0]).toMatchObject({ level: 'warning', title: 'Groceries is over budget' });
+  });
+
+  it('warns when spending is ahead of previous months at the same point', () => {
+    const history = [tx('2026-03-05', 100, 'Groceries'), tx('2026-03-20', 250, 'Groceries')];
+    const insights = buildInsights(
+      [...history, tx('2026-04-05', 200, 'Groceries')],
+      categories,
+      '2026-04',
+      '2026-04-10',
+      money,
+    );
+    // 200 so far + 250 usually still to come = 450 > 400 budget
+    expect(insights.map((i) => i.title)).toContain('Groceries is on pace to exceed its budget');
+  });
+
+  it('does not flag fixed costs paid early in the month', () => {
+    const rent: Category[] = [{ name: 'Rent', type: 'expense', monthlyBudget: 1000 }];
+    const insights = buildInsights(
+      [tx('2026-03-02', 1000, 'Rent'), tx('2026-04-02', 1000, 'Rent')],
+      rent,
+      '2026-04',
+      '2026-04-05',
+      money,
+    );
+    expect(insights).toEqual([]);
+  });
+
+  it('praises a good savings rate for a finished month', () => {
+    const insights = buildInsights(
+      [tx('2026-03-01', 3000, 'Salary', 'income'), tx('2026-03-02', 1000, 'Rent')],
+      [],
+      '2026-03',
+      '2026-04-10',
+      money,
+    );
+    expect(insights).toEqual([
+      expect.objectContaining({ level: 'success', title: 'You saved 67% of your income' }),
+    ]);
+  });
+});

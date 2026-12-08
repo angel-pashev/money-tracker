@@ -1,0 +1,16 @@
+<div class="flex items-center gap-1">
+  <button hlmBtn variant="outline" size="icon-sm" aria-label="Previous month" (click)="shift(-1)">
+    <ng-icon name="lucideChevronLeft" />
+  </button>
+  <span class="min-w-36 text-center text-sm font-medium capitalize">{{ label() }}</span>
+  <button
+    hlmBtn
+    variant="outline"
+    size="icon-sm"
+    aria-label="Next month"
+    [disabled]="isCurrent()"
+    (click)="shift(1)"
+  >
+    <ng-icon name="lucideChevronRight" />
+  </button>
+</div>

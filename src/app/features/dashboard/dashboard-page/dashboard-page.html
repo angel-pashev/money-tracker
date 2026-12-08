@@ -1,0 +1,58 @@
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
+  <app-month-switcher [(month)]="month" />
+</div>
+
+<app-ledger-state>
+  <div class="flex flex-col gap-6">
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      @for (stat of stats(); track stat.label) {
+        <app-stat-card
+          [label]="stat.label"
+          [value]="stat.value"
+          [hint]="stat.hint"
+          [tone]="stat.tone"
+        />
+      }
+    </div>
+
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h2 hlmCardTitle>Warnings &amp; suggestions</h2>
+      </div>
+      <div hlmCardContent>
+        <app-insights-list [insights]="insights()" />
+      </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-5 lg:items-start">
+      <section hlmCard class="lg:col-span-3">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle>Cash flow</h2>
+          <p hlmCardDescription>Last 6 months</p>
+        </div>
+        <div hlmCardContent>
+          <app-cashflow-chart [months]="series()" />
+        </div>
+      </section>
+
+      <section hlmCard class="lg:col-span-2">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle>Spending by category</h2>
+          <p hlmCardDescription>Against monthly budgets where set</p>
+        </div>
+        <div hlmCardContent>
+          <app-category-breakdown [categories]="byCategory()" />
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="font-semibold">Recent</h2>
+        <a hlmBtn variant="link" size="sm" routerLink="/transactions">See all</a>
+      </div>
+      <app-transaction-list [transactions]="recent()" (selected)="editor.edit($event)" />
+    </section>
+  </div>
+</app-ledger-state>

@@ -1,0 +1,106 @@
+<hlm-sheet side="right" [state]="target() ? 'open' : 'closed'" (closed)="onClosed()">
+  <hlm-sheet-content
+    *hlmSheetPortal="let ctx"
+    class="w-full overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+  >
+    <hlm-sheet-header>
+      <h2 hlmSheetTitle>{{ isEdit() ? 'Edit transaction' : 'New transaction' }}</h2>
+      <p hlmSheetDescription>Saved straight to the spreadsheet.</p>
+    </hlm-sheet-header>
+
+    <form [formRoot]="txForm" class="flex flex-1 flex-col gap-5 px-4" id="transaction-form">
+      <div
+        class="bg-muted grid grid-cols-2 gap-1 rounded-lg p-1"
+        role="radiogroup"
+        aria-label="Type"
+      >
+        @for (option of ['expense', 'income']; track option) {
+          <button
+            type="button"
+            role="radio"
+            class="rounded-md py-1.5 text-sm font-medium capitalize transition-colors"
+            [class]="
+              txForm.type().value() === option
+                ? 'bg-background shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            [attr.aria-checked]="txForm.type().value() === option"
+            (click)="setType($any(option))"
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+
+      <hlm-field>
+        <label hlmFieldLabel for="tx-amount">Amount</label>
+        <input
+          hlmInput
+          id="tx-amount"
+          type="number"
+          inputmode="decimal"
+          step="0.01"
+          placeholder="0.00"
+          class="text-lg font-semibold"
+          [formField]="txForm.amount"
+        />
+        @if (txForm.amount().touched() && txForm.amount().errors().length) {
+          <p class="text-destructive text-sm">{{ txForm.amount().errors()[0].message }}</p>
+        }
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="tx-category">Category</label>
+        <input
+          hlmInput
+          id="tx-category"
+          list="tx-category-options"
+          autocomplete="off"
+          placeholder="e.g. Groceries"
+          [formField]="txForm.category"
+        />
+        <datalist id="tx-category-options">
+          @for (name of categorySuggestions(); track name) {
+            <option [value]="name"></option>
+          }
+        </datalist>
+        @if (txForm.category().touched() && txForm.category().errors().length) {
+          <p class="text-destructive text-sm">{{ txForm.category().errors()[0].message }}</p>
+        }
+      </hlm-field>
+
+      <div class="grid grid-cols-2 gap-4">
+        <hlm-field>
+          <label hlmFieldLabel for="tx-date">Date</label>
+          <input hlmInput id="tx-date" type="date" [formField]="txForm.date" />
+        </hlm-field>
+
+        <hlm-field>
+          <label hlmFieldLabel for="tx-person">Person</label>
+          <hlm-native-select selectId="tx-person" class="w-full" [formField]="txForm.person">
+            @for (person of people; track person) {
+              <option hlmNativeSelectOption [value]="person">{{ person }}</option>
+            }
+          </hlm-native-select>
+        </hlm-field>
+      </div>
+
+      <hlm-field>
+        <label hlmFieldLabel for="tx-note">Note</label>
+        <input hlmInput id="tx-note" placeholder="Optional" [formField]="txForm.note" />
+      </hlm-field>
+    </form>
+
+    <hlm-sheet-footer class="flex-row">
+      @if (isEdit()) {
+        <button hlmBtn variant="destructive" type="button" (click)="remove()">
+          <ng-icon name="lucideTrash2" />
+          {{ confirmingDelete() ? 'Tap again to delete' : 'Delete' }}
+        </button>
+      }
+      <button hlmBtn type="submit" form="transaction-form" class="flex-1">
+        {{ isEdit() ? 'Save changes' : 'Add' }}
+      </button>
+    </hlm-sheet-footer>
+  </hlm-sheet-content>
+</hlm-sheet>

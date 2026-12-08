@@ -1,0 +1,42 @@
+<h1 class="mb-6 text-2xl font-semibold tracking-tight">Settings</h1>
+
+<div class="grid gap-6 md:grid-cols-2">
+  <section hlmCard>
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Data</h2>
+      <p hlmCardDescription>
+        @if (auth.demoMode) {
+          Demo mode: sample data stored in this browser only.
+        } @else {
+          The Google Sheet is the database. Edits there show up here after a reload.
+        }
+      </p>
+    </div>
+    <div hlmCardContent class="flex flex-col gap-2">
+      @if (spreadsheetUrl) {
+        <a hlmBtn variant="outline" [href]="spreadsheetUrl" target="_blank" rel="noopener">
+          Open the spreadsheet
+        </a>
+      }
+      <button hlmBtn variant="outline" (click)="reload()">Reload data</button>
+      <button hlmBtn variant="outline" (click)="exportCsv()">
+        Export transactions (CSV for Excel)
+      </button>
+      @if (auth.demoMode) {
+        <button hlmBtn variant="ghost" (click)="resetDemo()">Reset demo data</button>
+      }
+    </div>
+  </section>
+
+  <section hlmCard>
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Account</h2>
+      @if (auth.user(); as user) {
+        <p hlmCardDescription>Signed in as {{ user.name }} ({{ user.email }})</p>
+      }
+    </div>
+    <div hlmCardContent>
+      <button hlmBtn variant="destructive" (click)="signOut()">Sign out</button>
+    </div>
+  </section>
+</div>

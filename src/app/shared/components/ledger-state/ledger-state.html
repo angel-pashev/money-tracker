@@ -1,0 +1,24 @@
+@switch (store.status()) {
+  @case ('ready') {
+    <ng-content />
+  }
+  @case ('error') {
+    <div hlmAlert variant="destructive">
+      <p hlmAlertTitle>Couldn't load your data</p>
+      <p hlmAlertDescription>{{ store.error() }}</p>
+      <button hlmBtn variant="outline" size="sm" class="mt-3" (click)="store.load()">
+        Try again
+      </button>
+    </div>
+  }
+  @default {
+    <div class="flex flex-col gap-4" aria-busy="true" aria-label="Loading">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <hlm-skeleton class="h-24 rounded-xl" />
+        }
+      </div>
+      <hlm-skeleton class="h-72 rounded-xl" />
+    </div>
+  }
+}

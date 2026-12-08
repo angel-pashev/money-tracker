@@ -1,0 +1,76 @@
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Transactions</h1>
+  <app-month-switcher [(month)]="month" />
+</div>
+
+<app-ledger-state>
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="relative flex-1">
+      <ng-icon
+        name="lucideSearch"
+        class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2"
+      />
+      <input
+        hlmInput
+        type="search"
+        class="w-full pl-8"
+        placeholder="Search notes, categories, people"
+        aria-label="Search"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </div>
+
+    <hlm-native-select
+      class="sm:w-44"
+      selectClass="w-full"
+      aria-label="Category"
+      [value]="category()"
+      (valueChange)="category.set($event ?? '')"
+    >
+      <option hlmNativeSelectOption value="">All categories</option>
+      @for (name of store.categoryNames(); track name) {
+        <option hlmNativeSelectOption [value]="name">{{ name }}</option>
+      }
+    </hlm-native-select>
+
+    <div class="bg-muted flex gap-1 rounded-lg p-1" role="radiogroup" aria-label="Type">
+      @for (option of typeOptions; track option) {
+        <button
+          type="button"
+          role="radio"
+          class="rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors"
+          [class]="
+            type() === option
+              ? 'bg-background shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+          "
+          [attr.aria-checked]="type() === option"
+          (click)="type.set(option)"
+        >
+          {{ option }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <p class="text-muted-foreground mb-4 text-sm">
+    {{ summary().count }} transactions ·
+    <span class="text-emerald-600">+{{ summary().income | money }}</span> ·
+    <span>−{{ summary().expenses | money }}</span>
+  </p>
+
+  @if (filtered().length) {
+    <app-transaction-list [transactions]="filtered()" (selected)="editor.edit($event)" />
+  } @else {
+    <div hlmEmpty class="rounded-xl border border-dashed">
+      <div hlmEmptyHeader>
+        <h2 hlmEmptyTitle>No transactions</h2>
+        <p hlmEmptyDescription>Nothing matches this month and these filters.</p>
+      </div>
+      <div hlmEmptyContent>
+        <button hlmBtn (click)="editor.create()">Add a transaction</button>
+      </div>
+    </div>
+  }
+</app-ledger-state>

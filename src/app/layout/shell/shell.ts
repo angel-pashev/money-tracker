@@ -1,0 +1,52 @@
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideLayoutDashboard,
+  lucideListOrdered,
+  lucidePlus,
+  lucideSettings,
+} from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { AuthService } from '../../core/auth/auth.service';
+import { LedgerStore } from '../../core/state/ledger.store';
+import { TransactionFormSheet } from '../../features/transactions/components/transaction-form-sheet/transaction-form-sheet';
+import { TransactionEditor } from '../../features/transactions/transaction-editor.service';
+
+@Component({
+  selector: 'app-shell',
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    NgIcon,
+    HlmButtonImports,
+    TransactionFormSheet,
+  ],
+  providers: [
+    provideIcons({ lucideLayoutDashboard, lucideListOrdered, lucideSettings, lucidePlus }),
+  ],
+  templateUrl: './shell.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Shell {
+  protected readonly auth = inject(AuthService);
+  protected readonly editor = inject(TransactionEditor);
+  private readonly router = inject(Router);
+
+  protected readonly nav = [
+    { path: '/dashboard', label: 'Dashboard', icon: 'lucideLayoutDashboard' },
+    { path: '/transactions', label: 'Transactions', icon: 'lucideListOrdered' },
+    { path: '/settings', label: 'Settings', icon: 'lucideSettings' },
+  ];
+
+  constructor() {
+    const store = inject(LedgerStore);
+    if (store.status() === 'idle') void store.load();
+
+    // Session expired or signed out somewhere: back to the login page.
+    effect(() => {
+      if (!this.auth.isSignedIn()) void this.router.navigateByUrl('/login');
+    });
+  }
+}

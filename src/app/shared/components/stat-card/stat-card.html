@@ -1,0 +1,15 @@
+<section hlmCard class="gap-1 py-4">
+  <div hlmCardContent class="px-4">
+    <p class="text-muted-foreground text-xs font-medium tracking-wide uppercase">{{ label() }}</p>
+    <p
+      class="mt-1 text-2xl font-semibold tabular-nums"
+      [class.text-emerald-600]="tone() === 'positive'"
+      [class.text-destructive]="tone() === 'negative'"
+    >
+      {{ value() }}
+    </p>
+    @if (hint()) {
+      <p class="text-muted-foreground mt-1 text-xs">{{ hint() }}</p>
+    }
+  </div>
+</section>

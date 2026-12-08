@@ -1,0 +1,21 @@
+<div class="flex flex-col gap-2">
+  @for (insight of insights(); track insight.title) {
+    <div
+      hlmAlert
+      [class.border-amber-500/40]="insight.level === 'warning'"
+      [class.bg-amber-500/5]="insight.level === 'warning'"
+      [class.border-emerald-500/40]="insight.level === 'success'"
+      [class.bg-emerald-500/5]="insight.level === 'success'"
+    >
+      <ng-icon
+        [name]="icons[insight.level]"
+        [class.text-amber-600]="insight.level === 'warning'"
+        [class.text-emerald-600]="insight.level === 'success'"
+      />
+      <p hlmAlertTitle>{{ insight.title }}</p>
+      <p hlmAlertDescription>{{ insight.description }}</p>
+    </div>
+  } @empty {
+    <p class="text-muted-foreground text-sm">Nothing to flag this month. 👌</p>
+  }
+</div>

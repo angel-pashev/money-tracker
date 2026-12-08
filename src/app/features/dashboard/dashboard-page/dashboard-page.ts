@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { buildInsights } from '../../../core/analytics/insights';
+import {
+  monthlySeries,
+  monthTotals,
+  savingsRate,
+  spendingByCategory,
+} from '../../../core/analytics/ledger-analytics';
+import { APP_CONFIG } from '../../../core/config/app-config';
+import { LedgerStore } from '../../../core/state/ledger.store';
+import { LedgerState } from '../../../shared/components/ledger-state/ledger-state';
+import { MonthSwitcher } from '../../../shared/components/month-switcher/month-switcher';
+import { StatCard } from '../../../shared/components/stat-card/stat-card';
+import { TransactionList } from '../../../shared/components/transaction-list/transaction-list';
+import { createMoneyFormatter } from '../../../shared/pipes/money.pipe';
+import { currentMonthKey, monthKeyOf, todayIso } from '../../../shared/utils/date.utils';
+import { TransactionEditor } from '../../transactions/transaction-editor.service';
+import { CashflowChart } from '../components/cashflow-chart/cashflow-chart';
+import { CategoryBreakdown } from '../components/category-breakdown/category-breakdown';
+import { InsightsList } from '../components/insights-list/insights-list';
+
+@Component({
+  selector: 'app-dashboard-page',
+  imports: [
+    RouterLink,
+    HlmCardImports,
+    HlmButtonImports,
+    LedgerState,
+    MonthSwitcher,
+    StatCard,
+    TransactionList,
+    CashflowChart,
+    CategoryBreakdown,
+    InsightsList,
+  ],
+  templateUrl: './dashboard-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export default class DashboardPage {
+  private readonly store = inject(LedgerStore);
+  protected readonly editor = inject(TransactionEditor);
+  private readonly money = createMoneyFormatter(inject(APP_CONFIG));
+
+  protected readonly month = signal(currentMonthKey());
+
+  private readonly transactions = this.store.transactions;
+  protected readonly totals = computed(() => monthTotals(this.transactions(), this.month()));
+  protected readonly series = computed(() => monthlySeries(this.transactions(), this.month(), 6));
+  protected readonly byCategory = computed(() =>
+    spendingByCategory(this.transactions(), this.store.categories(), this.month()),
+  );
+  protected readonly insights = computed(() =>
+    buildInsights(
+      this.transactions(),
+      this.store.categories(),
+      this.month(),
+      todayIso(),
+      this.money,
+    ),
+  );
+  protected readonly recent = computed(() =>
+    this.transactions()
+      .filter((t) => monthKeyOf(t.date) === this.month())
+      .slice(0, 6),
+  );
+
+  protected readonly stats = computed(() => {
+    const totals = this.totals();
+    const rate = savingsRate(totals);
+    const previous = this.series()
+      .slice(0, -1)
+      .filter((m) => m.expenses > 0);
+    const avgExpenses = previous.length
+      ? previous.reduce((s, m) => s + m.expenses, 0) / previous.length
+      : null;
+
+    return [
+      { label: 'Income', value: this.money(totals.income), tone: 'default' as const },
+      {
+        label: 'Expenses',
+        value: this.money(totals.expenses),
+        tone: 'default' as const,
+        hint: avgExpenses ? `Avg ${this.money(avgExpenses)}/month` : undefined,
+      },
+      {
+        label: 'Left over',
+        value: this.money(totals.net),
+        tone: totals.net >= 0 ? ('positive' as const) : ('negative' as const),
+      },
+      {
+        label: 'Savings rate',
+        value: rate === null ? '-' : `${Math.round(rate * 100)}%`,
+        tone: 'default' as const,
+        hint: 'Of income kept',
+      },
+    ];
+  });
+}
