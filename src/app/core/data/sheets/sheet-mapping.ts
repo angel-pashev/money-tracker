@@ -1,13 +1,13 @@
 import { Category, Transaction, TransactionType } from '../../models/ledger.models';
 import { parseLooseDate, sheetsSerialToIso } from '../../../shared/utils/date.utils';
+import { Cell, Row } from './sheets-api';
 
 /**
  * Pure mapping between sheet rows and models. Columns are found by header name
  * (case-insensitive), so reordering or adding columns in the sheet doesn't break the app.
  */
 
-export type Cell = string | number | boolean | null | undefined;
-export type Row = Cell[];
+export type { Cell, Row } from './sheets-api';
 
 export const TRANSACTIONS_SHEET = 'Транзакции';
 export const CATEGORIES_SHEET = 'Категории';
@@ -47,7 +47,7 @@ function text(value: Cell): string {
   return value === null || value === undefined ? '' : String(value).trim();
 }
 
-function amount(value: Cell): number {
+export function parseAmount(value: Cell): number {
   if (typeof value === 'number') return value;
   // Tolerates "1.234,56", "1,234.56", "€ 12" by keeping the last separator as decimal point.
   const cleaned = text(value).replace(/[^\d.,-]/g, '');
@@ -84,7 +84,7 @@ export function rowToTransaction(row: Row, headers: HeaderIndex): Transaction | 
     id,
     date: isoDate,
     type: type(cell(row, headers, 'type')),
-    amount: Math.abs(amount(cell(row, headers, 'amount'))),
+    amount: Math.abs(parseAmount(cell(row, headers, 'amount'))),
     ...groupAndCategory(text(cell(row, headers, 'group')), text(cell(row, headers, 'category'))),
     person: text(cell(row, headers, 'person')),
     note: text(cell(row, headers, 'note')),
@@ -125,6 +125,6 @@ export function rowToCategory(row: Row, headers: HeaderIndex): Category | null {
     group: group || name,
     name,
     type: type(cell(row, headers, 'type')),
-    monthlyBudget: text(budget) === '' ? null : amount(budget),
+    monthlyBudget: text(budget) === '' ? null : parseAmount(budget),
   };
 }

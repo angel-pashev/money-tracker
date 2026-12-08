@@ -40,9 +40,37 @@ fix typos, or build a pivot table whenever we want.
 - Notes and categories that start with `= + - @` are stored as text (prefixed `'`), so
   nobody can inject a formula through the app.
 
-## Data model (sheet format)
+## Sheet layouts
 
-**`Транзакции` tab**: the source of truth, one row per transaction, header row required.
+`sheetLayout` in the environment picks one of two layouts. Both sit behind
+`LedgerRepository`, so the rest of the app doesn't know which one is used.
+
+### `grid` (default): the original workflow
+
+We keep typing into the `Общи` tab exactly as before, and the app types into it too
+(`GridLedgerRepository`, pure logic in `core/data/grid/grid-layout.ts`):
+
+- **Current month** = the month after the last one filled in a year tab (`2026`, …).
+  Every amount in the `Общи` day grid is one transaction: `=4.15+3.3` is two.
+- **Adding** 12.50 for _Супермаркет_ on the 3rd writes into that row and day, as a person
+  would: empty → `12.5`, `6.37` → `=6.37+12.5`. Salaries go into the `Заплати` row of the
+  year tab for the current month.
+- **Editing/deleting** rewrites only that one amount inside the cell. The app re-reads
+  the cell first and refuses if it changed since loading, then reloads (ids are cell
+  positions, so they shift).
+- **Closed months** come from the year tabs as monthly totals per category (BGN before
+  2026 converted to EUR), plus salaries/bonuses from the history rows at the bottom of
+  `Общи`. They're read-only in the app.
+- **Closing a month** stays manual: copy the totals into the year tab, clear the grid.
+  Until the year tab has the month, the app only accepts dates in that month.
+- No place for _person_ or _note_, so the form hides them. Budgets are read from an
+  optional `Категории` tab (`group | name | type | monthly_budget`).
+- Changing a category row in `Общи` means updating the renames in `grid-layout.ts`
+  only if old year tabs use a different name.
+
+### `list`: one row per transaction
+
+**`Транзакции` tab**: one row per transaction, header row required.
 Columns are found **by header name**, so order doesn't matter and extra columns are ignored.
 
 | id   | date       | type             | amount                  | group              | category    | person | note | created_at    | created_by |
@@ -72,7 +100,7 @@ Rules that keep it robust:
 - Dates are read as serial numbers or text (ISO or day-first); amounts tolerate
   `1.234,56`, `1,234.56` and currency symbols.
 
-### Migration from the old sheet
+#### Migrating to the list layout
 
 The old layout (day grid on `Общи`, monthly year tabs in BGN, then EUR from 2026) was
 converted once by [tools/import_old_sheet.py](tools/import_old_sheet.py):

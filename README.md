@@ -20,7 +20,10 @@ your browser, no sign-in needed. Everything works except saving to a real sheet.
 
 ### 1. Prepare the sheet
 
-The app needs a `Транзакции` tab with this header row (order doesn't matter):
+With `sheetLayout: 'grid'` (the default) nothing needs preparing: the app reads and writes
+the existing `Общи` grid and year tabs. See [ARCHITECTURE.md](ARCHITECTURE.md#sheet-layouts).
+
+For `sheetLayout: 'list'`, the app needs a `Транзакции` tab with this header row (order doesn't matter):
 
 ```
 id | date | type | amount | group | category | person | note | created_at | created_by
@@ -62,6 +65,7 @@ allowedEmails: ['you@gmail.com', 'partner@gmail.com'],
 currency: 'EUR',
 locale: 'bg-BG',
 people: ['Общи', 'Ангел', 'Деси'],
+sheetLayout: 'grid',
 ```
 
 Neither value is secret; access is enforced by Google (the signed-in user needs edit
@@ -73,6 +77,9 @@ In the sheet: **Extensions → Apps Script**, paste [apps-script/Code.gs](apps-s
 set `CONFIG.recipients`, run `installTriggers` once and accept the permissions.
 You get budget alerts, a Sunday summary email, weekly backups to Drive, and ids
 filled in for rows typed by hand.
+
+> The script reads the `Транзакции` tab, so today only `backupSpreadsheet` is useful with
+> the `grid` layout.
 
 ## Deploy to Vercel
 

@@ -16,10 +16,12 @@ export interface Transaction {
   /** ISO timestamp */
   createdAt: string;
   createdBy: string;
+  /** Read-only in the app, e.g. a monthly total from a year tab. Change it in the sheet. */
+  locked?: boolean;
 }
 
 /** What the user fills in; the store adds id and audit fields. */
-export type TransactionDraft = Omit<Transaction, 'id' | 'createdAt' | 'createdBy'>;
+export type TransactionDraft = Omit<Transaction, 'id' | 'createdAt' | 'createdBy' | 'locked'>;
 
 export interface Category {
   group: string;
@@ -32,6 +34,8 @@ export interface Category {
 export interface LedgerData {
   transactions: Transaction[];
   categories: Category[];
+  /** YYYY-MM. When set, new transactions can only be dated in this month. */
+  writableMonth?: string;
 }
 
 /** "Група › Категория", or just the name when the category is its own group. */

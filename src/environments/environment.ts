@@ -16,4 +16,5 @@ export const environment: AppConfig = {
   locale: 'bg-BG',
   /** Values for the "person" column (who paid / who it's for). */
   people: ['Общи', 'Ангел', 'Деси'],
+  sheetLayout: 'grid',
 };

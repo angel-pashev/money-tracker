@@ -112,7 +112,8 @@ export function buildInsights(
         p.group === t.group &&
         p.category === t.category &&
         p.id !== t.id &&
-        p.createdBy !== 'import',
+        p.createdBy !== 'import' &&
+        !p.locked,
     );
     if (peers.length >= 5 && t.amount > 3 * median(peers.map((p) => p.amount)) && t.amount > 50) {
       insights.push({

@@ -4,8 +4,16 @@
     class="w-full overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md"
   >
     <hlm-sheet-header>
-      <h2 hlmSheetTitle>{{ isEdit() ? 'Edit transaction' : 'New transaction' }}</h2>
-      <p hlmSheetDescription>Saved straight to the spreadsheet.</p>
+      <h2 hlmSheetTitle>
+        {{ isLocked() ? 'Monthly total' : isEdit() ? 'Edit transaction' : 'New transaction' }}
+      </h2>
+      <p hlmSheetDescription>
+        @if (isLocked()) {
+          A monthly total from a closed month. Change it in the spreadsheet.
+        } @else {
+          Saved straight to the spreadsheet.
+        }
+      </p>
     </hlm-sheet-header>
 
     <form [formRoot]="txForm" class="flex flex-1 flex-col gap-5 px-4" id="transaction-form">
@@ -70,29 +78,38 @@
         }
       </hlm-field>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid gap-4" [class.grid-cols-2]="storesDetails">
         <hlm-field>
           <label hlmFieldLabel for="tx-date">Date</label>
           <input hlmInput id="tx-date" type="date" [formField]="txForm.date" />
+          @if (txForm.date().errors().length) {
+            <p class="text-destructive text-sm">{{ txForm.date().errors()[0].message }}</p>
+          } @else if (writableMonthLabel() && !isLocked()) {
+            <p class="text-muted-foreground text-xs">Sheet month: {{ writableMonthLabel() }}</p>
+          }
         </hlm-field>
 
-        <hlm-field>
-          <label hlmFieldLabel for="tx-person">Person</label>
-          <hlm-native-select selectId="tx-person" class="w-full" [formField]="txForm.person">
-            @for (person of people; track person) {
-              <option hlmNativeSelectOption [value]="person">{{ person }}</option>
-            }
-          </hlm-native-select>
-        </hlm-field>
+        @if (storesDetails) {
+          <hlm-field>
+            <label hlmFieldLabel for="tx-person">Person</label>
+            <hlm-native-select selectId="tx-person" class="w-full" [formField]="txForm.person">
+              @for (person of people; track person) {
+                <option hlmNativeSelectOption [value]="person">{{ person }}</option>
+              }
+            </hlm-native-select>
+          </hlm-field>
+        }
       </div>
 
-      <hlm-field>
-        <label hlmFieldLabel for="tx-note">Note</label>
-        <input hlmInput id="tx-note" placeholder="Optional" [formField]="txForm.note" />
-      </hlm-field>
+      @if (storesDetails) {
+        <hlm-field>
+          <label hlmFieldLabel for="tx-note">Note</label>
+          <input hlmInput id="tx-note" placeholder="Optional" [formField]="txForm.note" />
+        </hlm-field>
+      }
     </form>
 
-    <hlm-sheet-footer class="flex-row">
+    <hlm-sheet-footer class="flex-row" [class.hidden]="isLocked()">
       @if (isEdit()) {
         <button hlmBtn variant="destructive" type="button" (click)="remove()">
           <ng-icon name="lucideTrash2" />

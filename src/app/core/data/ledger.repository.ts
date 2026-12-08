@@ -6,6 +6,11 @@ import { LedgerData, Transaction } from '../models/ledger.models';
  * provider in app.config.ts; nothing else should know where data lives.
  */
 export abstract class LedgerRepository {
+  /** Whether `person` and `note` are kept. The grid layout has no place for them. */
+  readonly storesDetails: boolean = true;
+  /** Ids derive from cell positions and shift on write, so the store reloads after each one. */
+  readonly reloadsAfterWrite: boolean = false;
+
   abstract load(): Promise<LedgerData>;
   abstract add(transaction: Transaction): Promise<void>;
   abstract update(transaction: Transaction): Promise<void>;

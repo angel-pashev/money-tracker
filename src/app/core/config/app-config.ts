@@ -8,6 +8,11 @@ export interface AppConfig {
   currency: string;
   locale: string;
   people: string[];
+  /**
+   * `grid`: the original `Общи` day grid + year tabs (the app types into the grid).
+   * `list`: one row per transaction in a `Транзакции` tab.
+   */
+  sheetLayout: 'grid' | 'list';
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {

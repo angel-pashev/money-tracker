@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { toast } from '@spartan-ng/brain/sonner';
 import { AuthService } from '../auth/auth.service';
 import { LedgerRepository, SessionExpiredError } from '../data/ledger.repository';
-import { Category, Transaction, TransactionDraft } from '../models/ledger.models';
+import { Category, LedgerData, Transaction, TransactionDraft } from '../models/ledger.models';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -19,6 +19,7 @@ export class LedgerStore {
   private readonly _categories = signal<Category[]>([]);
   private readonly _status = signal<Status>('idle');
   private readonly _error = signal<string | null>(null);
+  private readonly _writableMonth = signal<string | null>(null);
 
   /** Newest first. */
   readonly transactions = computed(() =>
@@ -29,6 +30,10 @@ export class LedgerStore {
   readonly categories = this._categories.asReadonly();
   readonly status = this._status.asReadonly();
   readonly error = this._error.asReadonly();
+  /** YYYY-MM when new transactions are limited to one month (the grid layout). */
+  readonly writableMonth = this._writableMonth.asReadonly();
+  /** Whether person and note are saved. */
+  readonly storesDetails = this.repository.storesDetails;
 
   /** Category groups in sheet order, plus any only used in transactions. */
   readonly groups = computed(() => {
@@ -41,9 +46,7 @@ export class LedgerStore {
     this._status.set('loading');
     this._error.set(null);
     try {
-      const data = await this.repository.load();
-      this._transactions.set(data.transactions);
-      this._categories.set(data.categories);
+      this.apply(await this.repository.load());
       this._status.set('ready');
     } catch (error) {
       this._status.set('error');
@@ -91,10 +94,26 @@ export class LedgerStore {
     try {
       await persist();
       toast.success(successMessage);
+      if (this.repository.reloadsAfterWrite) await this.refresh();
     } catch (error) {
       this._transactions.set(previous);
       toast.error(this.handleError(error));
     }
+  }
+
+  /** Reload without the loading state, e.g. to pick up ids that changed on write. */
+  private async refresh(): Promise<void> {
+    try {
+      this.apply(await this.repository.load());
+    } catch (error) {
+      toast.error(this.handleError(error));
+    }
+  }
+
+  private apply(data: LedgerData): void {
+    this._transactions.set(data.transactions);
+    this._categories.set(data.categories);
+    this._writableMonth.set(data.writableMonth ?? null);
   }
 
   private handleError(error: unknown): string {
