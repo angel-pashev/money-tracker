@@ -18,14 +18,15 @@
  *   - `Повтарящи` (written by the app): repeating payments.
  *   - `Категории` (optional): `group | name | type | monthly_budget`.
  *
- * Jobs (each email is sent once; entering the payment or closing the month stops it):
- *   - weeklySummary  Sundays 18:00: the month so far, the last 7 days, each group against
- *                    its usual month, salary and what's left.
- *   - dailyCheck     every day 09:00, emails only when there's something to say:
- *                    a group well above its usual month or over budget, repeating
- *                    payments due and not entered, a finished month not closed yet.
- *                    Each alert is sent once.
- *   - backupSpreadsheet  Mondays 03:00: a copy in Drive, newest 12 kept.
+ * Jobs:
+ *   - weeklySummary      Sundays 18:00: the month so far, the last 7 days, each group
+ *                        against its usual month, salary, what's left, payments pending.
+ *   - paymentReminders   checks every day at 09:00, emails only when a repeating payment
+ *                        (rent, leasing…) is pending: a few days before its day, on the
+ *                        day and once when late. Each reminder is sent once and they stop
+ *                        as soon as the payment is entered in `Общи`.
+ *   - backupSpreadsheet  Mondays 03:00: a copy in Drive, only the newest 4 kept
+ *                        (a copy of this sheet is well under 1 MB).
  */
 
 const CONFIG = {
@@ -35,14 +36,8 @@ const CONFIG = {
   appUrl: '',
   currency: 'EUR',
   locale: 'bg-BG',
-  /** Alert when a group is this much above its usual month… */
-  aboveUsualRatio: 1.25,
-  /** …and at least this many euros above it (so small groups don't spam). */
-  aboveUsualMinimum: 50,
-  /** How many closed months make "usual". */
+  /** How many closed months make "usual" in the Sunday email. */
   usualMonths: 3,
-  /** Budget alerts at 80% and 100% (only for groups with a budget in `Категории`). */
-  budgetThresholds: [0.8, 1],
   /**
    * Repeating payments (rent, leasing…): the `day` set in the app is the last day to pay.
    * Reminders go out this many days before, on the day, and once more when it's late,
@@ -50,7 +45,8 @@ const CONFIG = {
    */
   recurringDaysAhead: 3,
   backupFolderName: 'Money Tracker backups',
-  keepBackups: 12,
+  /** Older copies go to the Drive trash (emptied by Drive after 30 days). */
+  keepBackups: 4,
 };
 
 const GRID_SHEET = 'Общи';
@@ -74,7 +70,7 @@ const MONTH_NAMES = [
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('weeklySummary').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).create();
-  ScriptApp.newTrigger('dailyCheck').timeBased().everyDays(1).atHour(9).create();
+  ScriptApp.newTrigger('paymentReminders').timeBased().everyDays(1).atHour(9).create();
   ScriptApp.newTrigger('backupSpreadsheet').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(3).create();
 }
 
@@ -83,9 +79,9 @@ function previewEmails() {
   const me = Session.getEffectiveUser().getEmail();
   const ledger = readLedger_();
   send_(weeklyEmail_(ledger), [me], '[Проба] ');
-  const alerts = dailyAlerts_(ledger, false);
-  if (alerts) send_(alerts.email, [me], '[Проба] ');
-  else Logger.log('dailyCheck: nothing to report today.');
+  const reminders = paymentReminders_(ledger, false);
+  if (reminders) send_(reminders.email, [me], '[Проба] ');
+  else Logger.log('paymentReminders: no payment pending today.');
 }
 
 // ---------------------------------------------------------------------------
@@ -96,11 +92,11 @@ function weeklySummary() {
   send_(weeklyEmail_(readLedger_()));
 }
 
-function dailyCheck() {
-  const alerts = dailyAlerts_(readLedger_(), true);
-  if (alerts) {
-    send_(alerts.email);
-    alerts.markSent();
+function paymentReminders() {
+  const reminders = paymentReminders_(readLedger_(), true);
+  if (reminders) {
+    send_(reminders.email);
+    reminders.markSent();
   }
 }
 
@@ -142,7 +138,7 @@ function weeklyEmail_(ledger) {
       const notes = [];
       if (usual) notes.push(`обикновено ${money_(usual)}`);
       if (budget) notes.push(`бюджет ${money_(budget)}`);
-      const over = (budget && byGroup[group] > budget) || isAboveUsual_(byGroup[group], usual);
+      const over = (budget && byGroup[group] > budget) || (usual && byGroup[group] > usual * 1.25);
       return row_(group + (over ? ' ⚠️' : ''), money_(byGroup[group]), notes.join(' · '));
     })
     .join('');
@@ -167,37 +163,12 @@ function weeklyEmail_(ledger) {
   return { subject: `Седмицата: ${money_(sum_(week))} · ${monthLabel_(ledger.month)} ${money_(spent)}`, html: lines.join('') };
 }
 
-/** What dailyCheck would send, or null. With `onlyNew`, skips alerts already sent. */
-function dailyAlerts_(ledger, onlyNew) {
+/** Pending repeating payments to remind about, or null. With `onlyNew`, skips ones already sent. */
+function paymentReminders_(ledger, onlyNew) {
   const props = PropertiesService.getScriptProperties();
   const today = today_();
   const items = [];
   const isNew = (key) => !onlyNew || !props.getProperty(key);
-
-  const byGroup = totalsByGroup_(ledger.entries.filter((e) => e.type === 'expense'));
-  Object.keys(byGroup).forEach((group) => {
-    const usual = ledger.usual[group];
-    const key = `above:${ledger.month}:${group}`;
-    if (isAboveUsual_(byGroup[group], usual) && isNew(key)) {
-      items.push({
-        key,
-        html: `<b>${esc_(group)}</b>: ${money_(byGroup[group])} този месец, обикновено ${money_(usual)} ` +
-          `(+${Math.round((byGroup[group] / usual - 1) * 100)}%)`,
-      });
-    }
-    const budget = ledger.budgets[group];
-    if (!budget) return;
-    CONFIG.budgetThresholds.forEach((threshold) => {
-      const budgetKey = `budget:${ledger.month}:${group}:${threshold}`;
-      if (byGroup[group] >= budget * threshold && isNew(budgetKey)) {
-        items.push({
-          key: budgetKey,
-          html: `<b>${esc_(group)}</b>: ${money_(byGroup[group])} от бюджет ${money_(budget)} ` +
-            `(${Math.round((byGroup[group] / budget) * 100)}%)`,
-        });
-      }
-    });
-  });
 
   const soon = addDays_(today, CONFIG.recurringDaysAhead);
   recurringStatus_(ledger)
@@ -218,15 +189,10 @@ function dailyAlerts_(ledger, onlyNew) {
       }
     });
 
-  const closeKey = `close:${ledger.month}`;
-  if (ledger.month < monthOf_(today) && isNew(closeKey)) {
-    items.push({ key: closeKey, html: closeReminder_(ledger.month) });
-  }
-
   if (!items.length) return null;
   return {
     email: {
-      subject: items.length === 1 ? 'Money Tracker: 1 напомняне' : `Money Tracker: ${items.length} напомняния`,
+      subject: items.length === 1 ? 'Плащане: 1 чака' : `Плащания: ${items.length} чакат`,
       html: '<ul>' + items.map((i) => `<li style="margin-bottom:6px">${i.html}</li>`).join('') + '</ul>',
     },
     markSent: () => items.forEach((i) => props.setProperty(i.key, today)),
@@ -405,10 +371,6 @@ function recurringStatus_(ledger) {
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
-
-function isAboveUsual_(spent, usual) {
-  return !!usual && spent >= usual * CONFIG.aboveUsualRatio && spent - usual >= CONFIG.aboveUsualMinimum;
-}
 
 function totalsByGroup_(entries) {
   return entries.reduce((acc, e) => ((acc[e.group] = (acc[e.group] || 0) + e.amount), acc), {});
