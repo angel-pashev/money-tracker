@@ -2,7 +2,7 @@
 
 Household money tracker that uses a **Google Sheet as its database**. Angular 22 +
 Spartan UI + Tailwind, hosted on Vercel. See [ARCHITECTURE.md](ARCHITECTURE.md) for the
-idea and the design decisions.
+idea and the design decisions, and [TODO.md](TODO.md) for what's next.
 
 ## Run it
 
@@ -94,7 +94,7 @@ filled in for rows typed by hand.
 src/app/core       config, auth, models, data (repository seam), store, analytics
 src/app/shared     reusable components, pipes, utils
 src/app/layout     app shell (nav, add button, add/edit sheet)
-src/app/features   lazy-loaded pages: auth, dashboard, transactions, settings
+src/app/features   lazy-loaded pages: auth, dashboard, transactions, year, recurring, close-month, settings
 libs/ui            Spartan UI helm components (generated; add more with `npx ng g @spartan-ng/cli:ui <name>`)
 apps-script        Google Apps Script jobs for the sheet
 tools              one-off import from the old sheet layout (Python)

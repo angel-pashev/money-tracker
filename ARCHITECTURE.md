@@ -61,8 +61,17 @@ We keep typing into the `Общи` tab exactly as before, and the app types into
 - **Closed months** come from the year tabs as monthly totals per category (BGN before
   2026 converted to EUR), plus salaries/bonuses from the history rows at the bottom of
   `Общи`. They're read-only in the app.
-- **Closing a month** stays manual: copy the totals into the year tab, clear the grid.
-  Until the year tab has the month, the app only accepts dates in that month.
+- **Closing a month** (Settings → Месец, or the dashboard reminder): a preview of each
+  category's total, then one all-or-nothing write that fills the month's column in the
+  year tab (matching rows by name, else by position for renamed rows), continues the
+  summary-row formulas and clears the `Общи` days. It re-reads the sheet first and
+  refuses if anything changed since the preview. Closing December also creates next
+  year's tab as a copy of this year's without amounts (`core/data/grid/month-closing.ts`).
+  Until a month is closed, the app only accepts dates in that month.
+- **Repeating payments** live in a small `Повтарящи` tab
+  (`id | name | type | group | category | amount | day`), created by the app on first
+  save. A payment counts as done for the month when there's an entry in the same
+  category with the same amount.
 - No place for _person_ or _note_, so the form hides them. Budgets are read from an
   optional `Категории` tab (`group | name | type | monthly_budget`).
 - Changing a category row in `Общи` means updating the renames in `grid-layout.ts`
@@ -130,18 +139,24 @@ src/app/
       ledger.repository.ts   ← the storage seam (abstract class used as DI token)
       sheets/                Google Sheets implementation + pure row mapping
       demo/                  localStorage implementation with sample data
+      grid/                  the Общи grid + year tabs layout, closing a month
     state/ledger.store.ts    signal store: data, status, optimistic writes + rollback
-    analytics/               pure functions: totals, category spend, insights (unit tested)
+    analytics/               pure functions: totals, group spend, insights, year views (unit tested)
+    recurring/               repeating payments: due/added logic + store (Повтарящи tab)
+    theme/                   light/dark/system theme
   shared/
     components/              stat-card, month-switcher, transaction-list, ledger-state
     pipes/                   money (currency/locale from config)
-    utils/                   dates, CSV export
+    utils/                   dates, CSV export, grouped category options
   layout/shell/              header, bottom nav (mobile), floating add button, add/edit sheet host
   features/                  one folder per route, each lazy-loaded
     auth/                    login page
     dashboard/               page + cashflow chart, category breakdown, insights list
     transactions/            page, add/edit sheet, TransactionEditor (opens the sheet from anywhere)
-    settings/                reload, export CSV, sign out
+    year/                    year review vs last year, savings over time
+    recurring/               manage repeating payments
+    close-month/             preview + confirm closing the month
+    settings/                reload, export CSV, theme, sign out
 libs/ui/                     Spartan helm components (generated, ours to edit)
 apps-script/Code.gs          scheduled jobs that run inside the sheet
 tools/import_old_sheet.py    one-off converter from the old sheet layout
@@ -190,8 +205,4 @@ Analytics are pure functions, so they could also move server-side unchanged.
 
 ## Ideas for later
 
-- Bank statement CSV import with category suggestions (biggest typing saver).
-- Recurring transactions (rent, salaries) auto-filled each month.
-- Budgets editable in the app (today: the `Категории` tab).
-- Natural-language questions ("where did our money go in October?") via an LLM.
-- Dark mode toggle (Spartan theme already supports `.dark`).
+See [TODO.md](TODO.md).
