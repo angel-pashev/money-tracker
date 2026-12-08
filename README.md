@@ -80,8 +80,9 @@ It reads `Общи`, the year tabs and `Повтарящи` (the `grid` layout) 
 own Gmail:
 
 - a Sunday summary: the month so far, the last 7 days, each group against its usual month;
-- payment reminders for repeating payments that aren't entered yet: 3 days before their
-  day, on the day and once when late, each sent once (checked daily, silent otherwise);
+- reminders, checked daily and silent otherwise, each sent once: a repeating payment
+  that isn't entered yet 4 days before its day, on the day and 3 days after (rent on
+  the 7th → 3rd, 7th, 10th); a finished month that isn't closed;
 - a weekly copy of the spreadsheet in Drive, only the newest 4 kept.
 
 `CONFIG.recipients` empty = only the account that installed it.

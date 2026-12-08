@@ -21,10 +21,11 @@
  * Jobs:
  *   - weeklySummary      Sundays 18:00: the month so far, the last 7 days, each group
  *                        against its usual month, salary, what's left, payments pending.
- *   - paymentReminders   checks every day at 09:00, emails only when a repeating payment
- *                        (rent, leasing…) is pending: a few days before its day, on the
- *                        day and once when late. Each reminder is sent once and they stop
- *                        as soon as the payment is entered in `Общи`.
+ *   - reminders          checks every day at 09:00 and emails only when there's something:
+ *                        a repeating payment (rent, leasing…) not entered yet, 4 days
+ *                        before its day, on the day and 3 days after; or a finished month
+ *                        that isn't closed. Each reminder is sent once; entering the
+ *                        payment or closing the month stops them.
  *   - backupSpreadsheet  Mondays 03:00: a copy in Drive, only the newest 4 kept
  *                        (a copy of this sheet is well under 1 MB).
  */
@@ -40,10 +41,11 @@ const CONFIG = {
   usualMonths: 3,
   /**
    * Repeating payments (rent, leasing…): the `day` set in the app is the last day to pay.
-   * Reminders go out this many days before, on the day, and once more when it's late,
-   * until the payment is entered in `Общи`.
+   * One reminder this many days before, one on the day, one this many days after,
+   * each only while the payment isn't entered in `Общи`. Rent on the 7th → 3rd, 7th, 10th.
    */
-  recurringDaysAhead: 3,
+  remindDaysBefore: 4,
+  remindDaysAfter: 3,
   backupFolderName: 'Money Tracker backups',
   /** Older copies go to the Drive trash (emptied by Drive after 30 days). */
   keepBackups: 4,
@@ -70,7 +72,7 @@ const MONTH_NAMES = [
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('weeklySummary').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).create();
-  ScriptApp.newTrigger('paymentReminders').timeBased().everyDays(1).atHour(9).create();
+  ScriptApp.newTrigger('reminders').timeBased().everyDays(1).atHour(9).create();
   ScriptApp.newTrigger('backupSpreadsheet').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(3).create();
 }
 
@@ -79,9 +81,9 @@ function previewEmails() {
   const me = Session.getEffectiveUser().getEmail();
   const ledger = readLedger_();
   send_(weeklyEmail_(ledger), [me], '[Проба] ');
-  const reminders = paymentReminders_(ledger, false);
-  if (reminders) send_(reminders.email, [me], '[Проба] ');
-  else Logger.log('paymentReminders: no payment pending today.');
+  const due = reminders_(ledger, false);
+  if (due) send_(due.email, [me], '[Проба] ');
+  else Logger.log('reminders: nothing to remind about today.');
 }
 
 // ---------------------------------------------------------------------------
@@ -92,11 +94,11 @@ function weeklySummary() {
   send_(weeklyEmail_(readLedger_()));
 }
 
-function paymentReminders() {
-  const reminders = paymentReminders_(readLedger_(), true);
-  if (reminders) {
-    send_(reminders.email);
-    reminders.markSent();
+function reminders() {
+  const due = reminders_(readLedger_(), true);
+  if (due) {
+    send_(due.email);
+    due.markSent();
   }
 }
 
@@ -163,18 +165,21 @@ function weeklyEmail_(ledger) {
   return { subject: `Седмицата: ${money_(sum_(week))} · ${monthLabel_(ledger.month)} ${money_(spent)}`, html: lines.join('') };
 }
 
-/** Pending repeating payments to remind about, or null. With `onlyNew`, skips ones already sent. */
-function paymentReminders_(ledger, onlyNew) {
+/** Pending payments and an unclosed month, or null. With `onlyNew`, skips ones already sent. */
+function reminders_(ledger, onlyNew) {
   const props = PropertiesService.getScriptProperties();
   const today = today_();
   const items = [];
   const isNew = (key) => !onlyNew || !props.getProperty(key);
 
-  const soon = addDays_(today, CONFIG.recurringDaysAhead);
   recurringStatus_(ledger)
-    .filter((r) => !r.added && r.date <= soon)
+    .filter((r) => !r.added)
     .forEach((r) => {
-      const stage = today < r.date ? 'soon' : today === r.date ? 'due' : 'late';
+      const stage =
+        today === r.date ? 'due'
+        : today < r.date ? (today >= addDays_(r.date, -CONFIG.remindDaysBefore) ? 'soon' : null)
+        : today >= addDays_(r.date, CONFIG.remindDaysAfter) ? 'late' : null;
+      if (!stage) return;
       const key = `recurring:${ledger.month}:${r.item.id}:${stage}`;
       const when = {
         soon: `до ${dayLabel_(r.date)}`,
@@ -189,10 +194,20 @@ function paymentReminders_(ledger, onlyNew) {
       }
     });
 
+  const payments = items.length;
+  const closeKey = `close:${ledger.month}`;
+  if (ledger.month < monthOf_(today) && isNew(closeKey)) {
+    items.push({ key: closeKey, html: closeReminder_(ledger.month) });
+  }
+
   if (!items.length) return null;
   return {
     email: {
-      subject: items.length === 1 ? 'Плащане: 1 чака' : `Плащания: ${items.length} чакат`,
+      subject:
+        payments === items.length
+          ? payments === 1 ? 'Плащане: 1 чака' : `Плащания: ${payments} чакат`
+          : payments === 0 ? `Приключи ${monthLabel_(ledger.month).toLowerCase()}`
+          : `Money Tracker: ${items.length} напомняния`,
       html: '<ul>' + items.map((i) => `<li style="margin-bottom:6px">${i.html}</li>`).join('') + '</ul>',
     },
     markSent: () => items.forEach((i) => props.setProperty(i.key, today)),
