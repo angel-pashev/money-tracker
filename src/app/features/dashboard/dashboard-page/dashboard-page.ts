@@ -7,7 +7,7 @@ import {
   monthlySeries,
   monthTotals,
   savingsRate,
-  spendingByCategory,
+  spendingByGroup,
 } from '../../../core/analytics/ledger-analytics';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { LedgerStore } from '../../../core/state/ledger.store';
@@ -49,8 +49,8 @@ export default class DashboardPage {
   private readonly transactions = this.store.transactions;
   protected readonly totals = computed(() => monthTotals(this.transactions(), this.month()));
   protected readonly series = computed(() => monthlySeries(this.transactions(), this.month(), 6));
-  protected readonly byCategory = computed(() =>
-    spendingByCategory(this.transactions(), this.store.categories(), this.month()),
+  protected readonly byGroup = computed(() =>
+    spendingByGroup(this.transactions(), this.store.categories(), this.month()),
   );
   protected readonly insights = computed(() =>
     buildInsights(

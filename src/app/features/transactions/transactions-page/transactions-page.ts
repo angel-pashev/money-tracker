@@ -37,7 +37,7 @@ export default class TransactionsPage {
 
   protected readonly month = signal(currentMonthKey());
   protected readonly type = signal<TransactionType | 'all'>('all');
-  protected readonly category = signal('');
+  protected readonly group = signal('');
   protected readonly search = signal('');
 
   protected readonly typeOptions = ['all', 'expense', 'income'] as const;
@@ -50,8 +50,9 @@ export default class TransactionsPage {
         (t) =>
           monthKeyOf(t.date) === this.month() &&
           (this.type() === 'all' || t.type === this.type()) &&
-          (!this.category() || t.category === this.category()) &&
-          (!query || `${t.note} ${t.category} ${t.person}`.toLowerCase().includes(query)),
+          (!this.group() || t.group === this.group()) &&
+          (!query ||
+            `${t.note} ${t.group} ${t.category} ${t.person}`.toLowerCase().includes(query)),
       );
   });
 

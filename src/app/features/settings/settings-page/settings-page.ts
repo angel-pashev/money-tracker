@@ -35,6 +35,7 @@ export default class SettingsPage {
         t.date,
         t.type,
         t.amount,
+        t.group,
         t.category,
         t.person,
         t.note,

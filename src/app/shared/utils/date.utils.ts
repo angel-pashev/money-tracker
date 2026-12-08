@@ -42,10 +42,13 @@ export function monthLabel(
   style: 'long' | 'short' = 'long',
 ): string {
   const [year, month] = monthKey.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    month: style,
-    year: style === 'long' ? 'numeric' : undefined,
-  }).format(new Date(year, month - 1, 1));
+  const date = new Date(year, month - 1, 1);
+  if (style === 'short') {
+    // Some locales (bg-BG) format a short month as "07", so cut the long name instead.
+    return new Intl.DateTimeFormat(locale, { month: 'long' }).format(date).slice(0, 3);
+  }
+  const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
 /** Google Sheets serial date (days since 1899-12-30) to ISO date. */

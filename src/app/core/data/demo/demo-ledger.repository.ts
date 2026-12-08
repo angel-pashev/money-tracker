@@ -3,7 +3,8 @@ import { LedgerData, Transaction } from '../../models/ledger.models';
 import { LedgerRepository } from '../ledger.repository';
 import { createDemoData } from './demo-data';
 
-const STORAGE_KEY = 'mt.demo-ledger';
+/** Versioned: bump when the demo data shape changes, so old copies are regenerated. */
+const STORAGE_KEY = 'mt.demo-ledger.v2';
 
 /** Used while no Google project is configured. Data lives in localStorage. */
 @Injectable({ providedIn: 'root' })

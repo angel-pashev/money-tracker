@@ -30,11 +30,11 @@ export class LedgerStore {
   readonly status = this._status.asReadonly();
   readonly error = this._error.asReadonly();
 
-  /** Categories from the Categories tab plus any only used in transactions. */
-  readonly categoryNames = computed(() => {
-    const names = new Set(this._categories().map((c) => c.name));
-    this._transactions().forEach((t) => names.add(t.category));
-    return [...names].sort((a, b) => a.localeCompare(b));
+  /** Category groups in sheet order, plus any only used in transactions. */
+  readonly groups = computed(() => {
+    const names = new Set(this._categories().map((c) => c.group));
+    this._transactions().forEach((t) => names.add(t.group));
+    return [...names];
   });
 
   async load(): Promise<void> {

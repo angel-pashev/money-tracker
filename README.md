@@ -20,19 +20,31 @@ your browser, no sign-in needed. Everything works except saving to a real sheet.
 
 ### 1. Prepare the sheet
 
-Add a `Transactions` tab with this header row (order doesn't matter):
+The app needs a `Транзакции` tab with this header row (order doesn't matter):
 
 ```
-id | date | type | amount | category | person | note | created_at | created_by
+id | date | type | amount | group | category | person | note | created_at | created_by
 ```
 
-Optionally add a `Categories` tab: `name | type | monthly_budget`.
+and a `Категории` tab: `group | name | type | monthly_budget`.
+
+To bring over the old sheet's history, convert a downloaded copy (`.xlsx`) once:
+
+```bash
+pip install openpyxl
+python tools/import_old_sheet.py private/sheet.xlsx private/import/money-tracker-import.xlsx
+```
+
+Then in Google Sheets: **File → Import → Upload** the generated file → **Insert new
+sheet(s)**. That adds `Транзакции`, `Категории` and two formula views, `Месец` and
+`Година`. Old tabs stay untouched; hide them once you trust the new ones.
+Keep `private/` out of git (it already is).
 
 ### 2. Google Cloud (one time, ~15 min, free)
 
 1. <https://console.cloud.google.com> → create a project (e.g. "money-tracker").
 2. **APIs & Services → Library** → enable **Google Sheets API**.
-3. **Google Auth Platform / OAuth consent screen**: user type *External*, keep it in
+3. **Google Auth Platform / OAuth consent screen**: user type _External_, keep it in
    **Testing**, add both of your Google accounts as **test users**.
 4. **Credentials → Create credentials → OAuth client ID → Web application**.
    - Authorized JavaScript origins: `http://localhost:4200` and your Vercel URL
@@ -48,8 +60,8 @@ googleClientId: '1234-abc.apps.googleusercontent.com',
 spreadsheetId: '<the long id in the sheet URL: /spreadsheets/d/<THIS>/edit>',
 allowedEmails: ['you@gmail.com', 'partner@gmail.com'],
 currency: 'EUR',
-locale: 'en-GB',
-people: ['Shared', 'You', 'Partner'],
+locale: 'bg-BG',
+people: ['Общи', 'Ангел', 'Деси'],
 ```
 
 Neither value is secret; access is enforced by Google (the signed-in user needs edit
@@ -67,7 +79,7 @@ filled in for rows typed by hand.
 1. Push the repo to GitHub and import it in Vercel. [vercel.json](vercel.json) already
    sets the build command, output folder and SPA rewrites.
 2. Add the Vercel URL to the OAuth client's authorized JavaScript origins.
-3. On your phones: open the site → *Add to Home Screen*.
+3. On your phones: open the site → _Add to Home Screen_.
 
 ## Project layout
 
@@ -78,4 +90,5 @@ src/app/layout     app shell (nav, add button, add/edit sheet)
 src/app/features   lazy-loaded pages: auth, dashboard, transactions, settings
 libs/ui            Spartan UI helm components (generated; add more with `npx ng g @spartan-ng/cli:ui <name>`)
 apps-script        Google Apps Script jobs for the sheet
+tools              one-off import from the old sheet layout (Python)
 ```

@@ -8,16 +8,27 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { APP_CONFIG } from '../../../../core/config/app-config';
-import { TransactionDraft, TransactionType } from '../../../../core/models/ledger.models';
+import {
+  Transaction,
+  TransactionDraft,
+  TransactionType,
+} from '../../../../core/models/ledger.models';
 import { LedgerStore } from '../../../../core/state/ledger.store';
 import { todayIso } from '../../../../shared/utils/date.utils';
 import { EditorTarget, TransactionEditor } from '../../transaction-editor.service';
+
+const KEY_SEPARATOR = '||';
+
+function keyOf(item: Pick<Transaction, 'group' | 'category'>): string {
+  return `${item.group}${KEY_SEPARATOR}${item.category}`;
+}
 
 interface FormModel {
   type: TransactionType;
   date: string;
   amount: number | null;
-  category: string;
+  /** `group||category`, split again on save. */
+  categoryKey: string;
   person: string;
   note: string;
 }
@@ -56,14 +67,14 @@ export class TransactionFormSheet {
     source: this.target,
     computation: (target) => {
       if (target?.mode === 'edit') {
-        const { type, date, amount, category, person, note } = target.transaction;
-        return { type, date, amount, category, person, note };
+        const { type, date, amount, person, note } = target.transaction;
+        return { type, date, amount, categoryKey: keyOf(target.transaction), person, note };
       }
       return {
         type: target?.type ?? 'expense',
         date: todayIso(),
         amount: null,
-        category: '',
+        categoryKey: '',
         person: this.people[0] ?? '',
         note: '',
       };
@@ -74,7 +85,7 @@ export class TransactionFormSheet {
     this.model,
     (path) => {
       required(path.date, { message: 'Pick a date' });
-      required(path.category, { message: 'Pick or type a category' });
+      required(path.categoryKey, { message: 'Pick a category' });
       required(path.amount, { message: 'Enter an amount' });
       min(path.amount, 0.01, { message: 'Must be more than 0' });
     },
@@ -88,22 +99,35 @@ export class TransactionFormSheet {
     },
   );
 
-  /** Suggestions for the category field, matching the selected type. */
-  protected readonly categorySuggestions = computed(() => {
+  /**
+   * Categories for the selected type, grouped like the sheet's `Категории` tab.
+   * Also keeps the edited transaction's own category, even if it is no longer listed.
+   */
+  protected readonly categoryGroups = computed(() => {
     const type = this.model().type;
-    const fromSheet = this.store
-      .categories()
-      .filter((c) => c.type === type)
-      .map((c) => c.name);
-    const used = this.store
-      .transactions()
-      .filter((t) => t.type === type)
-      .map((t) => t.category);
-    return [...new Set([...fromSheet, ...used])].sort((a, b) => a.localeCompare(b));
+    const items = this.store.categories().filter((c) => c.type === type);
+    const target = this.target();
+    if (target?.mode === 'edit' && target.transaction.type === type) {
+      const { group, category } = target.transaction;
+      items.push({ group, name: category, type, monthlyBudget: null });
+    }
+
+    const groups = new Map<string, Map<string, string>>();
+    for (const item of items) {
+      const options = groups.get(item.group) ?? new Map<string, string>();
+      options.set(keyOf({ group: item.group, category: item.name }), item.name);
+      groups.set(item.group, options);
+    }
+    return [...groups].map(([group, options]) => ({
+      group,
+      options: [...options].map(([key, name]) => ({ key, name })),
+    }));
   });
 
   protected setType(type: TransactionType): void {
+    if (type === this.model().type) return;
     this.txForm.type().value.set(type);
+    this.txForm.categoryKey().value.set('');
   }
 
   protected onClosed(): void {
@@ -124,11 +148,13 @@ export class TransactionFormSheet {
   /** Writes are optimistic, so the sheet closes immediately. */
   private save(): void {
     const target = this.target();
-    const value = this.model();
+    const { categoryKey, ...value } = this.model();
+    const [group, category] = categoryKey.split(KEY_SEPARATOR);
     const draft: TransactionDraft = {
       ...value,
       amount: Math.round((value.amount ?? 0) * 100) / 100,
-      category: value.category.trim(),
+      group,
+      category: category ?? group,
       note: value.note.trim(),
     };
 

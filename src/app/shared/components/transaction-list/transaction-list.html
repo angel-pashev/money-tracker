@@ -19,12 +19,12 @@
                 "
                 aria-hidden="true"
               >
-                {{ tx.category.charAt(0) }}
+                {{ tx.group.charAt(0) }}
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium">{{ tx.note || tx.category }}</span>
                 <span class="text-muted-foreground block truncate text-xs">
-                  {{ tx.category }}{{ tx.person ? ' · ' + tx.person : '' }}
+                  {{ label(tx) }}{{ tx.person ? ' · ' + tx.person : '' }}
                 </span>
               </span>
               <span

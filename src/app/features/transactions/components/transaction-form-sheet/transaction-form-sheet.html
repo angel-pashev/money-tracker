@@ -51,21 +51,22 @@
 
       <hlm-field>
         <label hlmFieldLabel for="tx-category">Category</label>
-        <input
-          hlmInput
-          id="tx-category"
-          list="tx-category-options"
-          autocomplete="off"
-          placeholder="e.g. Groceries"
-          [formField]="txForm.category"
-        />
-        <datalist id="tx-category-options">
-          @for (name of categorySuggestions(); track name) {
-            <option [value]="name"></option>
+        <hlm-native-select selectId="tx-category" class="w-full" [formField]="txForm.categoryKey">
+          <option hlmNativeSelectOption value="" disabled>Choose…</option>
+          @for (item of categoryGroups(); track item.group) {
+            @if (item.options.length === 1 && item.options[0].name === item.group) {
+              <option hlmNativeSelectOption [value]="item.options[0].key">{{ item.group }}</option>
+            } @else {
+              <optgroup hlmNativeSelectOptGroup [label]="item.group">
+                @for (option of item.options; track option.key) {
+                  <option hlmNativeSelectOption [value]="option.key">{{ option.name }}</option>
+                }
+              </optgroup>
+            }
           }
-        </datalist>
-        @if (txForm.category().touched() && txForm.category().errors().length) {
-          <p class="text-destructive text-sm">{{ txForm.category().errors()[0].message }}</p>
+        </hlm-native-select>
+        @if (txForm.categoryKey().touched() && txForm.categoryKey().errors().length) {
+          <p class="text-destructive text-sm">{{ txForm.categoryKey().errors()[0].message }}</p>
         }
       </hlm-field>
 

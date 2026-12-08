@@ -6,17 +6,20 @@ import {
   todayIso,
 } from '../../../shared/utils/date.utils';
 
+/** A trimmed-down version of the real `Категории` tab. */
 const CATEGORIES: Category[] = [
-  { name: 'Salary', type: 'income', monthlyBudget: null },
-  { name: 'Side income', type: 'income', monthlyBudget: null },
-  { name: 'Rent', type: 'expense', monthlyBudget: 1100 },
-  { name: 'Groceries', type: 'expense', monthlyBudget: 450 },
-  { name: 'Utilities', type: 'expense', monthlyBudget: 160 },
-  { name: 'Transport', type: 'expense', monthlyBudget: 120 },
-  { name: 'Eating out', type: 'expense', monthlyBudget: 180 },
-  { name: 'Subscriptions', type: 'expense', monthlyBudget: 45 },
-  { name: 'Shopping', type: 'expense', monthlyBudget: 200 },
-  { name: 'Health', type: 'expense', monthlyBudget: null },
+  { group: 'Приходи', name: 'Заплати', type: 'income', monthlyBudget: null },
+  { group: 'Приходи', name: 'Бонуси', type: 'income', monthlyBudget: null },
+  { group: 'Необходими разходи', name: 'Супермаркет', type: 'expense', monthlyBudget: 450 },
+  { group: 'Необходими разходи', name: 'Ресторант', type: 'expense', monthlyBudget: null },
+  { group: 'Необходими разходи', name: 'Поръчка за вкъщи', type: 'expense', monthlyBudget: 100 },
+  { group: 'Сметки', name: 'Наем+заем', type: 'expense', monthlyBudget: null },
+  { group: 'Сметки', name: 'Ток', type: 'expense', monthlyBudget: null },
+  { group: 'Сметки', name: 'Интернет', type: 'expense', monthlyBudget: null },
+  { group: 'Кола', name: 'Бензин', type: 'expense', monthlyBudget: 120 },
+  { group: 'Медицински', name: 'Лекарства, добавки', type: 'expense', monthlyBudget: null },
+  { group: 'Абонаменти', name: 'Абонаменти', type: 'expense', monthlyBudget: 45 },
+  { group: 'Дрехи', name: 'Дрехи', type: 'expense', monthlyBudget: 200 },
 ];
 
 /** Small deterministic PRNG so the demo looks the same on every machine. */
@@ -36,6 +39,7 @@ export function createDemoData(): LedgerData {
   const push = (
     date: string,
     type: Transaction['type'],
+    group: string,
     category: string,
     amount: number,
     note = '',
@@ -46,41 +50,46 @@ export function createDemoData(): LedgerData {
       date,
       type,
       amount: Math.round(amount * 100) / 100,
+      group,
       category,
-      person: ['Shared', 'Angel', 'Partner'][Math.floor(rand() * 3)],
+      person: ['Общи', 'Ангел', 'Деси'][Math.floor(rand() * 3)],
       note,
       createdAt: `${date}T12:00:00.000Z`,
       createdBy: 'demo@example.com',
     });
   };
 
+  const food = 'Необходими разходи';
   for (let back = 5; back >= 0; back--) {
     const month = addMonths(currentMonthKey(), -back);
     const day = (d: number) =>
       `${month}-${String(Math.min(d, daysInMonth(month))).padStart(2, '0')}`;
 
-    push(day(1), 'income', 'Salary', 2650, 'Salary A');
-    push(day(1), 'income', 'Salary', 2380, 'Salary B');
-    if (rand() > 0.6) push(day(18), 'income', 'Side income', 150 + rand() * 250, 'Freelance');
-    push(day(2), 'expense', 'Rent', 1100, 'Rent');
-    push(day(5), 'expense', 'Utilities', 110 + rand() * 60, 'Electricity + water');
-    push(day(7), 'expense', 'Subscriptions', 17.99, 'Streaming');
-    push(day(7), 'expense', 'Subscriptions', 11.99, 'Music');
-    push(day(12), 'expense', 'Subscriptions', 9.99, 'Cloud storage');
+    push(day(1), 'income', 'Приходи', 'Заплати', 2650, 'Заплата А');
+    push(day(1), 'income', 'Приходи', 'Заплати', 2380, 'Заплата Б');
+    if (rand() > 0.6) push(day(18), 'income', 'Приходи', 'Бонуси', 150 + rand() * 250);
+    push(day(2), 'expense', 'Сметки', 'Наем+заем', 1100);
+    push(day(5), 'expense', 'Сметки', 'Ток', 70 + rand() * 50);
+    push(day(6), 'expense', 'Сметки', 'Интернет', 25);
+    push(day(7), 'expense', 'Абонаменти', 'Абонаменти', 17.99, 'Netflix');
+    push(day(12), 'expense', 'Абонаменти', 'Абонаменти', 9.99, 'iCloud');
 
     for (let week = 0; week < 5; week++) {
-      push(day(3 + week * 7), 'expense', 'Groceries', 60 + rand() * 55, 'Supermarket');
-      if (rand() > 0.3) push(day(5 + week * 7), 'expense', 'Eating out', 18 + rand() * 45);
-      if (rand() > 0.5) push(day(4 + week * 6), 'expense', 'Transport', 25 + rand() * 20, 'Fuel');
+      push(day(3 + week * 7), 'expense', food, 'Супермаркет', 60 + rand() * 55);
+      if (rand() > 0.3) push(day(5 + week * 7), 'expense', food, 'Ресторант', 18 + rand() * 45);
+      if (rand() > 0.6)
+        push(day(6 + week * 7), 'expense', food, 'Поръчка за вкъщи', 15 + rand() * 20);
+      if (rand() > 0.5) push(day(4 + week * 6), 'expense', 'Кола', 'Бензин', 25 + rand() * 20);
     }
-    if (rand() > 0.4) push(day(20), 'expense', 'Shopping', 40 + rand() * 160);
-    if (rand() > 0.7) push(day(23), 'expense', 'Health', 30 + rand() * 70, 'Pharmacy');
+    if (rand() > 0.4) push(day(20), 'expense', 'Дрехи', 'Дрехи', 40 + rand() * 160);
+    if (rand() > 0.7)
+      push(day(23), 'expense', 'Медицински', 'Лекарства, добавки', 15 + rand() * 40);
   }
 
   // A couple of things for the insights to pick up in the current month.
   const month = currentMonthKey();
-  push(`${month}-01`, 'expense', 'Eating out', 96, 'Anniversary dinner');
-  push(`${month}-02`, 'expense', 'Shopping', 389, 'New vacuum cleaner');
+  push(`${month}-01`, 'expense', food, 'Ресторант', 96, 'Годишнина');
+  push(`${month}-02`, 'expense', 'Дрехи', 'Дрехи', 389, 'Зимно яке');
 
   return { transactions, categories: CATEGORIES };
 }

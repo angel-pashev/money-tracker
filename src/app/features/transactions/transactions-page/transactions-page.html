@@ -25,11 +25,11 @@
       class="sm:w-44"
       selectClass="w-full"
       aria-label="Category"
-      [value]="category()"
-      (valueChange)="category.set($event ?? '')"
+      [value]="group()"
+      (valueChange)="group.set($event ?? '')"
     >
       <option hlmNativeSelectOption value="">All categories</option>
-      @for (name of store.categoryNames(); track name) {
+      @for (name of store.groups(); track name) {
         <option hlmNativeSelectOption [value]="name">{{ name }}</option>
       }
     </hlm-native-select>

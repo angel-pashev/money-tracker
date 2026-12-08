@@ -9,14 +9,15 @@ import { parseLooseDate, sheetsSerialToIso } from '../../../shared/utils/date.ut
 export type Cell = string | number | boolean | null | undefined;
 export type Row = Cell[];
 
-export const TRANSACTIONS_SHEET = 'Transactions';
-export const CATEGORIES_SHEET = 'Categories';
+export const TRANSACTIONS_SHEET = 'Транзакции';
+export const CATEGORIES_SHEET = 'Категории';
 
 export const TRANSACTION_HEADERS = [
   'id',
   'date',
   'type',
   'amount',
+  'group',
   'category',
   'person',
   'note',
@@ -67,6 +68,12 @@ function type(value: Cell): TransactionType {
   return text(value).toLowerCase() === 'income' ? 'income' : 'expense';
 }
 
+/** A missing group or category falls back to the other, so single-level rows still work. */
+function groupAndCategory(group: string, category: string): { group: string; category: string } {
+  const fallback = 'Некатегоризирани';
+  return { group: group || category || fallback, category: category || group || fallback };
+}
+
 /** Rows without an id or a valid date are skipped (e.g. notes or totals typed into the sheet). */
 export function rowToTransaction(row: Row, headers: HeaderIndex): Transaction | null {
   const id = text(cell(row, headers, 'id'));
@@ -78,7 +85,7 @@ export function rowToTransaction(row: Row, headers: HeaderIndex): Transaction | 
     date: isoDate,
     type: type(cell(row, headers, 'type')),
     amount: Math.abs(amount(cell(row, headers, 'amount'))),
-    category: text(cell(row, headers, 'category')) || 'Uncategorized',
+    ...groupAndCategory(text(cell(row, headers, 'group')), text(cell(row, headers, 'category'))),
     person: text(cell(row, headers, 'person')),
     note: text(cell(row, headers, 'note')),
     createdAt: text(cell(row, headers, 'created_at')),
@@ -93,6 +100,7 @@ export function transactionToRow(tx: Transaction, headers: HeaderIndex): Row {
     date: tx.date,
     type: tx.type,
     amount: tx.amount,
+    group: tx.group,
     category: tx.category,
     person: tx.person,
     note: tx.note,
@@ -109,10 +117,12 @@ export function transactionToRow(tx: Transaction, headers: HeaderIndex): Row {
 }
 
 export function rowToCategory(row: Row, headers: HeaderIndex): Category | null {
-  const name = text(cell(row, headers, 'name'));
+  const group = text(cell(row, headers, 'group'));
+  const name = text(cell(row, headers, 'name')) || group;
   if (!name) return null;
   const budget = cell(row, headers, 'monthly_budget');
   return {
+    group: group || name,
     name,
     type: type(cell(row, headers, 'type')),
     monthlyBudget: text(budget) === '' ? null : amount(budget),

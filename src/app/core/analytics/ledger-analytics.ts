@@ -10,9 +10,11 @@ export interface MonthTotals {
   net: number;
 }
 
-export interface CategorySpend {
-  category: string;
+/** Spend for one top-level category group in a month. */
+export interface GroupSpend {
+  group: string;
   spent: number;
+  /** Sum of the monthly budgets of the group's categories; null when none are set. */
   budget: number | null;
   /** Average monthly spend over the previous months (0 when no history). */
   average: number;
@@ -42,32 +44,34 @@ export function monthlySeries(
   return lastMonths(month, count).map((m) => monthTotals(transactions, m));
 }
 
-/** Expense categories for a month, biggest first, with budget and N-month average. */
-export function spendingByCategory(
+/** Expense groups for a month, biggest first, with budget and N-month average. */
+export function spendingByGroup(
   transactions: Transaction[],
   categories: Category[],
   month: string,
   historyMonths = 3,
-): CategorySpend[] {
+): GroupSpend[] {
   const history = lastMonths(month, historyMonths + 1).slice(0, -1);
   const expenses = transactions.filter((t) => t.type === 'expense');
-  const budgets = new Map(categories.map((c) => [c.name, c.monthlyBudget]));
 
-  const names = new Set([
-    ...inMonth(expenses, month).map((t) => t.category),
-    ...categories.filter((c) => c.type === 'expense' && c.monthlyBudget).map((c) => c.name),
-  ]);
+  const budgets = new Map<string, number>();
+  for (const c of categories) {
+    if (c.type === 'expense' && c.monthlyBudget) {
+      budgets.set(c.group, (budgets.get(c.group) ?? 0) + c.monthlyBudget);
+    }
+  }
 
+  const groups = new Set([...inMonth(expenses, month).map((t) => t.group), ...budgets.keys()]);
   const monthsWithData = history.filter((m) => inMonth(transactions, m).length > 0).length;
 
-  return [...names]
-    .map((category) => {
-      const ofCategory = expenses.filter((t) => t.category === category);
-      const historical = sum(ofCategory.filter((t) => history.includes(monthKeyOf(t.date))));
+  return [...groups]
+    .map((group) => {
+      const ofGroup = expenses.filter((t) => t.group === group);
+      const historical = sum(ofGroup.filter((t) => history.includes(monthKeyOf(t.date))));
       return {
-        category,
-        spent: sum(inMonth(ofCategory, month)),
-        budget: budgets.get(category) ?? null,
+        group,
+        spent: sum(inMonth(ofGroup, month)),
+        budget: budgets.get(group) ?? null,
         average: monthsWithData ? historical / monthsWithData : 0,
       };
     })

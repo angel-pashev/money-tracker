@@ -13,7 +13,7 @@ export const environment: AppConfig = {
   /** Emails allowed into the app. Empty = anyone who can sign in (Google still guards the sheet). */
   allowedEmails: [],
   currency: 'EUR',
-  locale: 'en-GB',
-  /** Values for the "person" column. TODO: replace with real names once we see the sheet. */
-  people: ['Shared', 'Angel', 'Partner'],
+  locale: 'bg-BG',
+  /** Values for the "person" column (who paid / who it's for). */
+  people: ['Общи', 'Ангел', 'Деси'],
 };

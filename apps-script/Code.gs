@@ -3,16 +3,17 @@
  * No server needed: Google runs these on time-based triggers, for free.
  *
  * Setup: paste this file, adjust CONFIG, run `installTriggers` once and accept the permissions.
- * Status: written before connecting to the real sheet; test each function by hand first.
+ * Budgets and alerts work per group (column `group`), the same way the app does.
+ * Test each function by hand (Run) once before relying on the triggers.
  */
 
 const CONFIG = {
   /** Who gets the emails. */
   recipients: ['you@example.com', 'partner@example.com'],
   currency: 'EUR',
-  locale: 'en-GB',
-  transactionsSheet: 'Transactions',
-  categoriesSheet: 'Categories',
+  locale: 'bg-BG',
+  transactionsSheet: 'Транзакции',
+  categoriesSheet: 'Категории',
   backupFolderName: 'Money Tracker backups',
   /** How many weekly backup copies to keep. */
   keepBackups: 12,
@@ -54,17 +55,19 @@ function transactions_() {
       month: Utilities.formatDate(r[h.date], Session.getScriptTimeZone(), 'yyyy-MM'),
       type: String(r[h.type]).toLowerCase() === 'income' ? 'income' : 'expense',
       amount: Math.abs(Number(r[h.amount]) || 0),
-      category: String(r[h.category] || 'Uncategorized'),
+      group: String(r[h.group] || r[h.category] || 'Некатегоризирани'),
       note: String(r[h.note] || ''),
     }));
 }
 
+/** Sums `monthly_budget` per group, like the app does. */
 function budgets_() {
   const { headers: h, rows } = readTable_(CONFIG.categoriesSheet);
   const budgets = {};
   rows.forEach((r) => {
     const budget = Number(r[h.monthly_budget]);
-    if (r[h.name] && budget > 0) budgets[String(r[h.name])] = budget;
+    const group = String(r[h.group] || r[h.name] || '');
+    if (group && budget > 0) budgets[group] = (budgets[group] || 0) + budget;
   });
   return budgets;
 }
@@ -77,10 +80,10 @@ function thisMonth_() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
 }
 
-function spentByCategory_(list) {
+function spentByGroup_(list) {
   return list
     .filter((t) => t.type === 'expense')
-    .reduce((acc, t) => ((acc[t.category] = (acc[t.category] || 0) + t.amount), acc), {});
+    .reduce((acc, t) => ((acc[t.group] = (acc[t.group] || 0) + t.amount), acc), {});
 }
 
 // ---------------------------------------------------------------------------
@@ -98,22 +101,22 @@ function fillMissingIds() {
   });
 }
 
-/** Daily: email once per category per threshold per month (80%, 100% of budget). */
+/** Daily: email once per group per threshold per month (80%, 100% of budget). */
 function budgetAlerts() {
   const month = thisMonth_();
-  const spent = spentByCategory_(transactions_().filter((t) => t.month === month));
+  const spent = spentByGroup_(transactions_().filter((t) => t.month === month));
   const budgets = budgets_();
   const props = PropertiesService.getScriptProperties();
   const lines = [];
 
-  Object.keys(budgets).forEach((category) => {
-    const ratio = (spent[category] || 0) / budgets[category];
+  Object.keys(budgets).forEach((group) => {
+    const ratio = (spent[group] || 0) / budgets[group];
     CONFIG.alertThresholds.forEach((threshold) => {
-      const key = `alert:${month}:${category}:${threshold}`;
+      const key = `alert:${month}:${group}:${threshold}`;
       if (ratio >= threshold && !props.getProperty(key)) {
         props.setProperty(key, '1');
         lines.push(
-          `${category}: ${money_(spent[category])} of ${money_(budgets[category])} (${Math.round(ratio * 100)}%)`,
+          `${group}: ${money_(spent[group] || 0)} of ${money_(budgets[group])} (${Math.round(ratio * 100)}%)`,
         );
       }
     });
@@ -136,7 +139,7 @@ function weeklySummary() {
   const month = all.filter((t) => t.month === thisMonth_());
   const sum = (list, type) => list.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
   const budgets = budgets_();
-  const spent = spentByCategory_(month);
+  const spent = spentByGroup_(month);
 
   const rows = Object.keys(spent)
     .sort((a, b) => spent[b] - spent[a])

@@ -1,16 +1,18 @@
 <ul class="flex flex-col gap-4">
-  @for (row of rows(); track row.category) {
+  @for (row of rows(); track row.group) {
     <li>
       <div class="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-        <span class="font-medium">{{ row.category }}</span>
+        <span class="font-medium">{{ row.group }}</span>
         <span class="tabular-nums">
           {{ row.spent | money }}
           @if (row.budget) {
             <span class="text-muted-foreground">/ {{ row.budget | money }}</span>
+          } @else if (row.average) {
+            <span class="text-muted-foreground text-xs">avg {{ row.average | money }}</span>
           }
         </span>
       </div>
-      <hlm-progress [value]="row.percent" [attr.aria-label]="row.category">
+      <hlm-progress [value]="row.percent" [attr.aria-label]="row.group">
         <hlm-progress-indicator
           [class.bg-destructive]="row.status === 'over'"
           [class.bg-amber-500]="row.status === 'close'"

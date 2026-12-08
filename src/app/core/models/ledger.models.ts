@@ -7,6 +7,9 @@ export interface Transaction {
   type: TransactionType;
   /** Always positive; `type` carries the direction. */
   amount: number;
+  /** Top-level category, e.g. "Необходими разходи". */
+  group: string;
+  /** Sub-category within the group, e.g. "Супермаркет". Equals `group` when there's no sub-level. */
   category: string;
   person: string;
   note: string;
@@ -19,6 +22,7 @@ export interface Transaction {
 export type TransactionDraft = Omit<Transaction, 'id' | 'createdAt' | 'createdBy'>;
 
 export interface Category {
+  group: string;
   name: string;
   type: TransactionType;
   /** Monthly budget for expense categories, null when not budgeted. */
@@ -28,4 +32,10 @@ export interface Category {
 export interface LedgerData {
   transactions: Transaction[];
   categories: Category[];
+}
+
+/** "Група › Категория", or just the name when the category is its own group. */
+export function categoryLabel(item: { group: string; category?: string; name?: string }): string {
+  const name = item.category ?? item.name ?? '';
+  return !name || name === item.group ? item.group : `${item.group} › ${name}`;
 }

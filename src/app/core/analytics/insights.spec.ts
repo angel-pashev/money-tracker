@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Category, Transaction } from '../models/ledger.models';
 import { buildInsights, monthProgress } from './insights';
-import { monthTotals, spendingByCategory } from './ledger-analytics';
+import { monthTotals, spendingByGroup } from './ledger-analytics';
 
 let n = 0;
 function tx(
@@ -12,6 +12,7 @@ function tx(
 ): Transaction {
   return {
     id: `t${++n}`,
+    group: category,
     date,
     amount,
     category,
@@ -24,7 +25,9 @@ function tx(
 }
 
 const money = (v: number) => v.toFixed(0);
-const categories: Category[] = [{ name: 'Groceries', type: 'expense', monthlyBudget: 400 }];
+const categories: Category[] = [
+  { group: 'Groceries', name: 'Groceries', type: 'expense', monthlyBudget: 400 },
+];
 
 describe('ledger analytics', () => {
   it('sums income and expenses per month', () => {
@@ -40,7 +43,7 @@ describe('ledger analytics', () => {
   });
 
   it('averages a category over previous months that have data', () => {
-    const [groceries] = spendingByCategory(
+    const [groceries] = spendingByGroup(
       [
         tx('2026-01-10', 300, 'Groceries'),
         tx('2026-02-10', 500, 'Groceries'),
@@ -85,7 +88,9 @@ describe('insights', () => {
   });
 
   it('does not flag fixed costs paid early in the month', () => {
-    const rent: Category[] = [{ name: 'Rent', type: 'expense', monthlyBudget: 1000 }];
+    const rent: Category[] = [
+      { group: 'Rent', name: 'Rent', type: 'expense', monthlyBudget: 1000 },
+    ];
     const insights = buildInsights(
       [tx('2026-03-02', 1000, 'Rent'), tx('2026-04-02', 1000, 'Rent')],
       rent,
@@ -94,6 +99,35 @@ describe('insights', () => {
       money,
     );
     expect(insights).toEqual([]);
+  });
+
+  it('flags a group that is well above its recent average, even without a budget', () => {
+    const insights = buildInsights(
+      [
+        tx('2026-01-10', 100, 'Eating out'),
+        tx('2026-02-10', 100, 'Eating out'),
+        tx('2026-03-10', 100, 'Eating out'),
+        tx('2026-04-10', 260, 'Eating out'),
+      ],
+      [],
+      '2026-04',
+      '2026-05-01',
+      money,
+    );
+    expect(insights.map((i) => i.title)).toContain('Eating out: more than usual');
+  });
+
+  it('sums budgets per group', () => {
+    const cats: Category[] = [
+      { group: 'Bills', name: 'Power', type: 'expense', monthlyBudget: 50 },
+      { group: 'Bills', name: 'Water', type: 'expense', monthlyBudget: 20 },
+    ];
+    const power = { ...tx('2026-03-05', 80, 'Power'), group: 'Bills' };
+    expect(spendingByGroup([power], cats, '2026-03')[0]).toMatchObject({
+      group: 'Bills',
+      spent: 80,
+      budget: 70,
+    });
   });
 
   it('praises a good savings rate for a finished month', () => {

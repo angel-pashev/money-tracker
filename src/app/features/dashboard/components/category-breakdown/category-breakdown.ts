@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { HlmProgressImports } from '@spartan-ng/helm/progress';
-import { CategorySpend } from '../../../../core/analytics/ledger-analytics';
+import { GroupSpend } from '../../../../core/analytics/ledger-analytics';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 
-/** Spend per category; budgeted categories show progress against their budget. */
+/** Spend per category group; budgeted groups show progress against their budget. */
 @Component({
   selector: 'app-category-breakdown',
   imports: [HlmProgressImports, MoneyPipe],
@@ -11,11 +11,11 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryBreakdown {
-  readonly categories = input.required<CategorySpend[]>();
+  readonly groups = input.required<GroupSpend[]>();
 
   protected readonly rows = computed(() => {
-    const max = Math.max(1, ...this.categories().map((c) => c.spent));
-    return this.categories().map((c) => {
+    const max = Math.max(1, ...this.groups().map((c) => c.spent));
+    return this.groups().map((c) => {
       const ratio = c.budget ? c.spent / c.budget : null;
       return {
         ...c,

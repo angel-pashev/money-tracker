@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Transaction } from '../../../core/models/ledger.models';
+import { categoryLabel, Transaction } from '../../../core/models/ledger.models';
 import { MoneyPipe } from '../../pipes/money.pipe';
 
 interface DayGroup {
@@ -26,6 +26,8 @@ export class TransactionList {
   /** Expected newest first. */
   readonly transactions = input.required<Transaction[]>();
   readonly selected = output<Transaction>();
+
+  protected readonly label = categoryLabel;
 
   protected readonly groups = computed<DayGroup[]>(() => {
     const groups: DayGroup[] = [];
