@@ -62,7 +62,8 @@ export class PushNotifications {
     effect((onCleanup) => {
       const subscription = this.subscription();
       const reminders = this.reminders();
-      if (!subscription || !this.recurring.loaded()) return;
+      // Runs again once an expired Google token is renewed.
+      if (!subscription || !this.recurring.loaded() || this.auth.sessionExpired()) return;
       const state = JSON.stringify([subscription.endpoint, reminders]);
       if (state === localStorage.getItem(SYNCED_KEY)) return;
       const timer = setTimeout(async () => {
@@ -98,7 +99,7 @@ export class PushNotifications {
     if (!subscription) return;
     this.busy.set(true);
     try {
-      await this.call('remove', subscription);
+      await this.call('remove', subscription, undefined, true);
       await this.swPush.unsubscribe();
       localStorage.removeItem(SYNCED_KEY);
     } finally {
@@ -109,7 +110,7 @@ export class PushNotifications {
   /** Sends a notification to this phone right away. */
   async test(): Promise<boolean> {
     const subscription = this.subscription();
-    return !!subscription && this.call('test', subscription);
+    return !!subscription && this.call('test', subscription, undefined, true);
   }
 
   setReminder(id: string, change: Partial<ReminderSetting>): void {
@@ -129,10 +130,12 @@ export class PushNotifications {
     action: Action,
     subscription: PushSubscription,
     reminders?: PushReminder[],
+    /** After a tap: may renew the Google token. Background syncs never open a popup. */
+    interactive = false,
   ): Promise<boolean> {
-    const token = this.auth.accessToken();
-    if (!token) return false;
     try {
+      const token = interactive ? await this.auth.ensureToken() : this.auth.accessToken();
+      if (!token) return false;
       await firstValueFrom(
         this.http.post(
           '/api/push',

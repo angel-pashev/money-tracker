@@ -33,6 +33,8 @@ describe('push reminders', () => {
       ['close-month', [1], true],
     ]);
     expect(options[0].body).toContain('650 €');
+    expect(options[0].url).toBe('/dashboard?pay=r1');
+    expect(options[1].url).toBe('/close-month');
   });
 
   it('applies what the user changed', () => {

@@ -58,11 +58,22 @@
   "background_color": "#fafafa",
   "shortcuts": [
     {
-      "name": "Dashboard",
+      "name": "Добави разход",
+      "short_name": "Добави",
+      "url": "./dashboard?add",
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Преглед",
       "url": "./dashboard"
     },
     {
-      "name": "Transactions",
+      "name": "Разходи",
       "url": "./transactions"
     }
   ]

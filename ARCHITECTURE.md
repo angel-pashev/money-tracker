@@ -184,8 +184,12 @@ UI (components) ──► LedgerStore (signals) ──► LedgerRepository
 - On login, the shell loads everything once (`batchGet` of both tabs). Analytics are
   `computed` signals over that in-memory data, so they're instant.
 - Writes update the UI first, then persist; on failure they roll back and show a toast.
-- A `401` (token expired after ~1h) signs the user out and sends them to the login page.
-  Signing in again doesn't show the consent screen again.
+- Google tokens last ~1h. When one runs out the user stays signed in: the next tap asks
+  Google for a new one (`prompt: ''`, the popup only flashes). Browsers allow that popup
+  only right after a tap, so on opening the app with an old token the shell shows a
+  "Продължи" bar instead. A `401` mid-session gets a new token and retries once.
+- Links that open the add form: `?add` (Home Screen shortcut) and `?pay=<id>` (a reminder
+  notification, filled in from that repeating payment), see `layout/shell/quick-add-links.ts`.
 
 ## Push notifications
 

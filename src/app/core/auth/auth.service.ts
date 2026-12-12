@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG, isDemoMode } from '../config/app-config';
+import { SessionExpiredError } from '../data/ledger.repository';
 import { GoogleTokenResponse, loadGoogleIdentity } from './google-identity';
 
 export interface AppUser {
@@ -23,6 +24,10 @@ const DEMO_USER: AppUser = { email: 'demo@example.com', name: 'Demo', picture: n
 /**
  * Google sign-in with the OAuth token model: each user gets their own short-lived (1h)
  * access token, and the Sheets API checks that user's permissions on the spreadsheet.
+ *
+ * When the token runs out the user stays signed in: the next tap asks Google for a new one
+ * (`prompt: ''`), which only flashes a popup since access was already granted. Browsers only
+ * allow that popup right after a tap, so without one the shell shows a "Продължи" button.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -30,9 +35,43 @@ export class AuthService {
   private readonly config = inject(APP_CONFIG);
   private readonly session = signal<StoredSession | null>(this.restore());
 
+  /** Updated when the token runs out, so `sessionExpired` changes on time. */
+  private readonly now = signal(Date.now());
+  private renewing: Promise<string> | null = null;
+  /** One tap fires both `pointerdown` and `click`: don't open a second popup for it. */
+  private lastFailedRenewal = 0;
+
   readonly demoMode = isDemoMode(this.config);
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isSignedIn = computed(() => this.user() !== null);
+  /** Signed in, but the Google token ran out: a tap gets a new one. */
+  readonly sessionExpired = computed(() => {
+    const session = this.session();
+    return !!session && session.expiresAt <= this.now();
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const session = this.session();
+      if (!session || this.demoMode) return;
+      // Load Google's script early: the renew popup must open right after the tap.
+      void loadGoogleIdentity().catch(() => undefined);
+      const timer = setTimeout(
+        () => this.now.set(Date.now()),
+        Math.min(Math.max(session.expiresAt - Date.now(), 0) + 100, 2 ** 31 - 1),
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+
+    // "On the next tap": any tap while the token is out renews it.
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        if (this.sessionExpired()) void this.renew().catch(() => undefined);
+      },
+      { capture: true },
+    );
+  }
 
   async signIn(): Promise<void> {
     if (this.demoMode) {
@@ -60,11 +99,58 @@ export class AuthService {
     this.session.set(null);
   }
 
-  /** Current access token, or null when it's missing or expired (user must sign in again). */
+  /** Current access token, or null when it's missing or expired. Never opens a popup. */
   accessToken(): string | null {
     const session = this.session();
     if (!session || session.expiresAt < Date.now()) return null;
     return session.token;
+  }
+
+  /** A valid token, renewed quietly when it ran out. Throws `SessionExpiredError` if it can't. */
+  async ensureToken(): Promise<string> {
+    return this.accessToken() ?? this.renew();
+  }
+
+  /** Asks Google for a new token without the sign-in screen. Needs a recent tap. */
+  renew(): Promise<string> {
+    if (!this.renewing && Date.now() - this.lastFailedRenewal < 1000) {
+      return Promise.reject(new SessionExpiredError());
+    }
+    this.renewing ??= this.requestRenewal()
+      .catch((error: unknown) => {
+        this.lastFailedRenewal = Date.now();
+        throw error;
+      })
+      .finally(() => (this.renewing = null));
+    return this.renewing;
+  }
+
+  /** Google rejected the token (401): treat it as run out. */
+  markExpired(): void {
+    const session = this.session();
+    if (session && session.expiresAt > Date.now()) this.save({ ...session, expiresAt: 0 });
+    this.now.set(Date.now());
+  }
+
+  private async requestRenewal(): Promise<string> {
+    const session = this.session();
+    // Without a recent tap the browser would block the popup (and show a warning).
+    const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation;
+    if (!session || this.demoMode || activation?.isActive === false) {
+      throw new SessionExpiredError();
+    }
+    try {
+      const token = await this.requestToken();
+      this.save({
+        ...session,
+        token: token.access_token,
+        expiresAt: Date.now() + (token.expires_in - 60) * 1000,
+      });
+      this.now.set(Date.now());
+      return token.access_token;
+    } catch {
+      throw new SessionExpiredError();
+    }
   }
 
   private isAllowed(email: string): boolean {
@@ -113,7 +199,8 @@ export class AuthService {
       const session = JSON.parse(
         localStorage.getItem(STORAGE_KEY) ?? 'null',
       ) as StoredSession | null;
-      return session && session.expiresAt > Date.now() ? session : null;
+      // Kept after the token runs out: the user stays signed in and the next tap renews it.
+      return session?.user ? session : null;
     } catch {
       return null;
     }

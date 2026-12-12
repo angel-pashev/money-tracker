@@ -30,12 +30,12 @@ export class SheetsApi {
     locale: string;
     sheets: { sheetId: number; title: string; index: number }[];
   }> {
-    const result = await this.call(
+    const result = await this.call((headers) =>
       this.http.get<{
         properties: { locale: string };
         sheets: { properties: { sheetId: number; title: string; index: number } }[];
       }>(`${this.base}?fields=properties.locale,sheets.properties(sheetId,title,index)`, {
-        headers: this.headers(),
+        headers,
       }),
     );
     return {
@@ -47,75 +47,79 @@ export class SheetsApi {
   async batchGet(ranges: string[], render: ValueRender): Promise<Row[][]> {
     if (!ranges.length) return [];
     const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
-    const { valueRanges } = await this.call(
+    const { valueRanges } = await this.call((headers) =>
       this.http.get<{ valueRanges: ValueRange[] }>(
         `${this.base}/values:batchGet?${query}` +
           `&valueRenderOption=${render}&dateTimeRenderOption=SERIAL_NUMBER`,
-        { headers: this.headers() },
+        { headers },
       ),
     );
     return valueRanges.map((v) => v.values ?? []);
   }
 
   async get(range: string): Promise<Row[]> {
-    const { values = [] } = await this.call(
-      this.http.get<ValueRange>(`${this.base}/values/${encodeURIComponent(range)}`, {
-        headers: this.headers(),
-      }),
+    const { values = [] } = await this.call((headers) =>
+      this.http.get<ValueRange>(`${this.base}/values/${encodeURIComponent(range)}`, { headers }),
     );
     return values;
   }
 
   /** Writes several ranges in one request, as if typed by a user (formulas are evaluated). */
   async batchUpdate(data: { range: string; values: Row[] }[]): Promise<void> {
-    await this.call(
+    await this.call((headers) =>
       this.http.post(
         `${this.base}/values:batchUpdate`,
         { valueInputOption: 'USER_ENTERED', data },
-        { headers: this.headers() },
+        { headers },
       ),
     );
   }
 
   async append(range: string, values: Row[]): Promise<void> {
-    await this.call(
+    await this.call((headers) =>
       this.http.post(
         `${this.base}/values/${encodeURIComponent(range)}:append` +
           '?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
         { values },
-        { headers: this.headers() },
+        { headers },
       ),
     );
   }
 
   async put(range: string, values: Row[]): Promise<void> {
-    await this.call(
+    await this.call((headers) =>
       this.http.put(
         `${this.base}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
         { values },
-        { headers: this.headers() },
+        { headers },
       ),
     );
   }
 
   async spreadsheetBatchUpdate(requests: unknown[]): Promise<void> {
-    await this.call(
-      this.http.post(`${this.base}:batchUpdate`, { requests }, { headers: this.headers() }),
+    await this.call((headers) =>
+      this.http.post(`${this.base}:batchUpdate`, { requests }, { headers }),
     );
   }
 
-  private headers(): Record<string, string> {
-    const token = this.auth.accessToken();
-    if (!token) throw new SessionExpiredError();
-    return { Authorization: `Bearer ${token}` };
-  }
-
-  private async call<T>(request: Observable<T>): Promise<T> {
+  /**
+   * Runs a request with a valid token. When Google says the token is no longer valid (401),
+   * gets a new one quietly and tries once more.
+   */
+  private async call<T>(
+    request: (headers: Record<string, string>) => Observable<T>,
+    retry = true,
+  ): Promise<T> {
+    const token = await this.auth.ensureToken();
     try {
-      return await firstValueFrom(request);
+      return await firstValueFrom(request({ Authorization: `Bearer ${token}` }));
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
-        if (error.status === 401) throw new SessionExpiredError();
+        if (error.status === 401) {
+          this.auth.markExpired();
+          if (retry) return this.call(request, false);
+          throw new SessionExpiredError();
+        }
         if (error.status === 403) throw new Error('Този Google акаунт няма достъп до таблицата.');
         if (error.status === 404)
           throw new Error('Таблицата не е намерена. Провери spreadsheetId.');

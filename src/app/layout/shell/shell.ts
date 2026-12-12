@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -19,6 +19,7 @@ import { WhatsNewDialog } from '../../shared/components/whats-new-dialog/whats-n
 import { ThemeService } from '../../core/theme/theme.service';
 import { TransactionFormSheet } from '../../features/transactions/components/transaction-form-sheet/transaction-form-sheet';
 import { TransactionEditor } from '../../features/transactions/transaction-editor.service';
+import { openAddFormFromLinks } from './quick-add-links';
 
 @Component({
   selector: 'app-shell',
@@ -50,6 +51,8 @@ export class Shell {
   protected readonly editor = inject(TransactionEditor);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly store = inject(LedgerStore);
+  protected readonly renewing = signal(false);
 
   protected readonly nav = [
     { path: '/dashboard', label: 'Преглед', icon: 'lucideLayoutDashboard' },
@@ -59,15 +62,33 @@ export class Shell {
   ];
 
   constructor() {
-    const store = inject(LedgerStore);
+    const store = this.store;
     if (store.status() === 'idle') void store.load();
+    openAddFormFromLinks();
+
+    // The first load failed because the Google token had run out: load again once renewed.
+    effect(() => {
+      if (!this.auth.sessionExpired() && store.loadNeedsSession()) void store.load();
+    });
     inject(WhatsNew).showIfNew();
     // Re-sends this phone's push address and reminders when they changed.
     inject(PushNotifications);
 
-    // Session expired or signed out somewhere: back to the login page.
+    // Signed out (here or in another tab): back to the login page.
     effect(() => {
       if (!this.auth.isSignedIn()) void this.router.navigateByUrl('/login');
     });
+  }
+
+  /** The "Продължи" button: a tap, so the browser allows Google's popup. */
+  protected async renew(): Promise<void> {
+    this.renewing.set(true);
+    try {
+      await this.auth.renew();
+    } catch {
+      // Popup closed or blocked: the button stays, signing out is in Settings.
+    } finally {
+      this.renewing.set(false);
+    }
   }
 }

@@ -82,13 +82,17 @@ export class TransactionFormSheet {
         const { type, date, amount, person, note } = target.transaction;
         return { type, date, amount, categoryKey: categoryKey(target.transaction), person, note };
       }
+      const prefill = target?.prefill;
       return {
         type: target?.type ?? 'expense',
         date: this.defaultDate(),
-        amount: null,
-        categoryKey: '',
+        amount: prefill?.amount ?? null,
+        categoryKey:
+          prefill?.group && prefill.category
+            ? categoryKey({ group: prefill.group, category: prefill.category })
+            : '',
         person: this.people[0] ?? '',
-        note: '',
+        note: prefill?.note ?? '',
       };
     },
   });

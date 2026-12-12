@@ -51,9 +51,10 @@ export function reminderOptions(
     .map((p) => ({
       id: `recurring:${p.id}`,
       title: p.name,
-      body: `${money(p.amount)}, срок ${p.day} число. Напомняне, ако още не е платено.`,
+      body: `${money(p.amount)}, срок ${p.day} число. Ако е платено, натисни, за да го въведеш.`,
       days: defaultDays(p.day),
-      url: '/dashboard',
+      // Tapping it opens the add form filled in with this payment.
+      url: `/dashboard?pay=${encodeURIComponent(p.id)}`,
     }));
   if (withCloseMonth) {
     defaults.push({

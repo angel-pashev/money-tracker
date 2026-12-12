@@ -5,8 +5,7 @@ for how things fit together.
 
 ## Next up
 
-- **Quick add from the home screen.** Open straight into the add form (e.g. `/?add`
-  from the PWA shortcut), amount focused, last-used categories first.
+- **Last-used categories first** in the add form, so everyday entries are one tap.
 - **Budgets in the app.** Set a monthly limit per group in Settings, saved to a
   `Категории` tab (`group | name | type | monthly_budget`). Warnings already work as soon
   as budgets exist; today they can only be typed into the sheet.
@@ -14,17 +13,13 @@ for how things fit together.
   sheet ("pay the rent if you haven't yet"). Skipping paid ones would need the server to
   read the sheet (a service account) or Apps Script to trigger the sends.
 
-## Sign-in lasts 1 hour
+## Sign-in for weeks
 
-Google's browser sign-in hands out 1-hour access tokens and no refresh token. That's
-fixed by Google, not a setting. Two options:
-
-1. **Quiet renew (small).** When the token runs out, ask Google for a new one on the
-   next tap (`prompt: ''`): a popup flashes and closes, no consent screen, no sign-out.
-2. **Stay signed in for weeks (bigger).** A small Vercel function does the OAuth
-   code flow, keeps the refresh token in an encrypted cookie and hands the app fresh
-   access tokens. Needs a client secret in Vercel env vars, and the Google app moved
-   from Testing to Production (in Testing, refresh tokens expire after 7 days).
+The app renews Google's 1-hour token on the next tap (a popup flashes). To never see
+even that: a small Vercel function does the OAuth code flow, keeps the refresh token in
+an encrypted cookie and hands the app fresh access tokens. Needs a client secret in
+Vercel env vars, and the Google app moved from Testing to Production (in Testing,
+refresh tokens expire after 7 days).
 
 ## Later
 

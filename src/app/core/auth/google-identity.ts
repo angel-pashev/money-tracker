@@ -33,6 +33,7 @@ const GIS_SRC = 'https://accounts.google.com/gsi/client';
 let loading: Promise<GoogleOAuth2> | null = null;
 
 export function loadGoogleIdentity(): Promise<GoogleOAuth2> {
+  if (window.google) return Promise.resolve(window.google.accounts.oauth2);
   loading ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = GIS_SRC;
