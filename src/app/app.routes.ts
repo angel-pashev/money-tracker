@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login-page/login-page'),
   },
   {
+    path: 'connect',
+    canMatch: [authGuard],
+    title: 'Таблица · Money Tracker',
+    loadComponent: () => import('./features/connect/connect-page'),
+  },
+  {
     path: '',
     canMatch: [authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),

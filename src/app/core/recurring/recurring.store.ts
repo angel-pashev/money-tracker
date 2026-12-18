@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { toast } from '@spartan-ng/brain/sonner';
 import { APP_CONFIG, isDemoMode } from '../config/app-config';
+import { NoAccessError } from '../data/ledger.repository';
 import { a1, Row, SheetsApi } from '../data/sheets/sheets-api';
 import { RECURRING_SHEET, RecurringPayment, recurringToRows, rowsToRecurring } from './recurring';
 
@@ -28,6 +29,8 @@ export class RecurringStore {
       this._items.set(this.demo ? this.readDemo() : await this.readSheet());
       this._loaded.set(true);
     } catch (error) {
+      // The shell opens the connect page for this one.
+      if (error instanceof NoAccessError) return;
       toast.error(error instanceof Error ? error.message : 'Повтарящите не се заредиха');
     }
   }

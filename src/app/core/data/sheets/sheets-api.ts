@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { APP_CONFIG } from '../../config/app-config';
-import { SessionExpiredError } from '../ledger.repository';
+import { NoAccessError, SessionExpiredError } from '../ledger.repository';
+import { SheetConnection } from './sheet-connection';
 
 /** A cell as the Sheets API returns it: numbers, text, formulas (FORMULA render) or booleans. */
 export type Cell = string | number | boolean | null | undefined;
@@ -23,33 +23,50 @@ const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 export class SheetsApi {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = `${API}/${inject(APP_CONFIG).spreadsheetId}`;
+  private readonly connection = inject(SheetConnection);
+  private readonly base = `${API}/${this.connection.id}`;
 
-  /** Tab titles and ids plus the spreadsheet locale (decides the decimal separator in formulas). */
-  async metadata(): Promise<{
+  /** Creates a spreadsheet in the signed-in user's Drive and returns its id. */
+  async create(body: unknown): Promise<string> {
+    const { spreadsheetId } = await this.call((headers) =>
+      this.http.post<{ spreadsheetId: string }>(`${API}?fields=spreadsheetId`, body, { headers }),
+    );
+    return spreadsheetId;
+  }
+
+  /** Name, tabs and locale (decides the decimal separator in formulas) of a spreadsheet. */
+  async metadata(sheetId = this.connection.id): Promise<{
+    title: string;
     locale: string;
     sheets: { sheetId: number; title: string; index: number }[];
   }> {
     const result = await this.call((headers) =>
       this.http.get<{
-        properties: { locale: string };
+        properties: { title: string; locale: string };
         sheets: { properties: { sheetId: number; title: string; index: number } }[];
-      }>(`${this.base}?fields=properties.locale,sheets.properties(sheetId,title,index)`, {
-        headers,
-      }),
+      }>(
+        `${API}/${sheetId}?fields=properties(title,locale),sheets.properties(sheetId,title,index)`,
+        { headers },
+      ),
     );
+    if (sheetId === this.connection.id) this.connection.title.set(result.properties.title);
     return {
+      title: result.properties.title,
       locale: result.properties.locale,
       sheets: result.sheets.map((s) => s.properties),
     };
   }
 
-  async batchGet(ranges: string[], render: ValueRender): Promise<Row[][]> {
+  async batchGet(
+    ranges: string[],
+    render: ValueRender,
+    sheetId = this.connection.id,
+  ): Promise<Row[][]> {
     if (!ranges.length) return [];
     const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
     const { valueRanges } = await this.call((headers) =>
       this.http.get<{ valueRanges: ValueRange[] }>(
-        `${this.base}/values:batchGet?${query}` +
+        `${API}/${sheetId}/values:batchGet?${query}` +
           `&valueRenderOption=${render}&dateTimeRenderOption=SERIAL_NUMBER`,
         { headers },
       ),
@@ -120,14 +137,26 @@ export class SheetsApi {
           if (retry) return this.call(request, false);
           throw new SessionExpiredError();
         }
-        if (error.status === 403) throw new Error('Този Google акаунт няма достъп до таблицата.');
-        if (error.status === 404)
-          throw new Error('Таблицата не е намерена. Провери spreadsheetId.');
+        if (missingScope(error)) {
+          throw new Error(
+            'Приложението няма разрешение за Google Таблици. Излез, влез отново и отметни достъпа.',
+          );
+        }
+        if (error.status === 403) {
+          throw new NoAccessError('Този Google акаунт няма достъп до таблицата или само я гледа.');
+        }
+        if (error.status === 404) throw new NoAccessError('Таблицата не е намерена.');
         throw new Error(error.error?.error?.message ?? `Грешка от Google Sheets (${error.status})`);
       }
       throw error;
     }
   }
+}
+
+/** Signed in, but the "see and edit spreadsheets" box on Google's screen wasn't ticked. */
+function missingScope(error: HttpErrorResponse): boolean {
+  const details: { reason?: string }[] = error.error?.error?.details ?? [];
+  return details.some((d) => d.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT');
 }
 
 /** `'Общи'!A1:AH60`: sheet names with spaces, digits or Cyrillic need quotes. */

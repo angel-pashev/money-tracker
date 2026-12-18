@@ -5,6 +5,7 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
 import { toast } from '@spartan-ng/brain/sonner';
 import { AuthService } from '../../../core/auth/auth.service';
 import { APP_CONFIG, isDemoMode } from '../../../core/config/app-config';
+import { SheetConnection, sheetUrl } from '../../../core/data/sheets/sheet-connection';
 import { resetDemoData } from '../../../core/data/demo/demo-ledger.repository';
 import { TRANSACTION_HEADERS } from '../../../core/data/sheets/sheet-mapping';
 import { APP_VERSION } from '../../../core/changelog/changelog';
@@ -29,7 +30,8 @@ export default class SettingsPage {
   protected readonly theme = inject(ThemeService);
   protected readonly whatsNew = inject(WhatsNew);
   protected readonly version = APP_VERSION;
-  protected readonly canCloseMonth = !isDemoMode(this.config) && this.config.sheetLayout === 'grid';
+  /** Closing a month and switching spreadsheets need the real `Общи` layout. */
+  protected readonly usesGrid = !isDemoMode(this.config) && this.config.sheetLayout === 'grid';
   protected readonly sheetMonth = computed(() => {
     const month = this.store.writableMonth();
     return month ? monthLabel(month, this.config.locale) : null;
@@ -40,9 +42,8 @@ export default class SettingsPage {
     { value: 'system', label: 'Като устройството' },
   ];
 
-  protected readonly spreadsheetUrl = this.config.spreadsheetId
-    ? `https://docs.google.com/spreadsheets/d/${this.config.spreadsheetId}/edit`
-    : null;
+  protected readonly sheet = inject(SheetConnection);
+  protected readonly spreadsheetUrl = this.sheet.id ? sheetUrl(this.sheet.id) : null;
 
   protected exportCsv(): void {
     const rows = [...this.store.transactions()]

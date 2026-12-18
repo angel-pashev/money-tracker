@@ -1,0 +1,80 @@
+<main class="bg-muted/30 flex min-h-dvh items-center justify-center p-4">
+  <section hlmCard class="w-full max-w-md">
+    <div hlmCardHeader>
+      <h1 hlmCardTitle class="text-xl">Свържи таблица</h1>
+      <p hlmCardDescription>
+        Данните ти стоят в твоя Google таблица. Изборът важи само за това устройство.
+      </p>
+    </div>
+
+    <div hlmCardContent class="flex flex-col gap-6">
+      <form class="flex flex-col gap-2" (submit)="$event.preventDefault(); check(link.value)">
+        <label hlmLabel for="sheet-link">Имам таблица</label>
+        <input
+          #link
+          hlmInput
+          id="sheet-link"
+          autocomplete="off"
+          placeholder="https://docs.google.com/spreadsheets/d/…"
+          (input)="checked.set(null)"
+        />
+        <button
+          hlmBtn
+          type="submit"
+          [variant]="checked() ? 'outline' : 'default'"
+          [disabled]="busy()"
+        >
+          @if (busy() === 'check') {
+            <hlm-spinner />
+          }
+          Провери
+        </button>
+        <p class="text-muted-foreground text-xs">Проверката само чете, нищо не се променя.</p>
+      </form>
+
+      @if (problems().length) {
+        <div hlmAlert variant="destructive" role="alert">
+          <p hlmAlertTitle>Таблицата не може да се свърже</p>
+          <ul hlmAlertDescription class="list-disc pl-4">
+            @for (problem of problems(); track problem) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (checked(); as sheet) {
+        <div hlmAlert role="status">
+          <p hlmAlertTitle>„{{ sheet.title }}“ е подходяща</p>
+          <p hlmAlertDescription>
+            „Общи“ е на {{ sheet.month }}, с {{ sheet.categories }} категории.
+          </p>
+          <button hlmBtn class="mt-3" (click)="connect(sheet.id)">Свържи</button>
+        </div>
+      }
+
+      <div class="flex flex-col gap-2 border-t pt-6">
+        <p class="text-sm font-medium">Нямам таблица</p>
+        <button hlmBtn variant="outline" [disabled]="busy()" (click)="create()">
+          @if (busy() === 'create') {
+            <hlm-spinner />
+          }
+          Създай нова празна таблица
+        </button>
+        <p class="text-muted-foreground text-xs">
+          Появява се в твоя Google Drive. Категориите се преименуват в самата таблица: еднакво в
+          „Общи“ и в годишния раздел.
+        </p>
+      </div>
+
+      <div class="flex justify-between border-t pt-4">
+        @if (store.status() === 'ready') {
+          <a hlmBtn variant="ghost" size="sm" routerLink="/settings">Назад</a>
+        }
+        <button hlmBtn variant="ghost" size="sm" class="ml-auto" (click)="signOut()">
+          Изход ({{ auth.user()?.email }})
+        </button>
+      </div>
+    </div>
+  </section>
+</main>

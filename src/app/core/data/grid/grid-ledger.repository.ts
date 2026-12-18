@@ -23,6 +23,7 @@ import {
   salaryCell,
   SALARY,
   sameCell,
+  startMonth,
   YearTab,
   yearTabMonths,
 } from './grid-layout';
@@ -31,7 +32,10 @@ const GRID_RANGE = 'A1:AH300';
 const YEAR_TAB_RANGE = 'A1:AA80';
 
 export interface Workbook {
+  title: string;
   locale: string;
+  /** The month in `Общи`; null when none is closed and the sheet doesn't say where it starts. */
+  month: string | null;
   sheets: { sheetId: number; title: string; index: number }[];
   grid: { formulas: Row[]; values: Row[] };
   tabs: YearTab[];
@@ -62,8 +66,9 @@ export class GridLedgerRepository extends LedgerRepository {
   private state: LoadedState | null = null;
 
   async load(): Promise<LedgerData> {
-    const { locale, grid, tabs, categoryRows: categorySheet } = await this.readWorkbook();
-    const gridMonth = findGridMonth(tabs, currentMonthKey());
+    const workbook = await this.readWorkbook();
+    const { locale, grid, tabs, categoryRows: categorySheet } = workbook;
+    const gridMonth = workbook.month ?? currentMonthKey();
 
     const salaryTab = tabs.find((t) => salaryCell(t, gridMonth));
     const salaryRef = salaryTab ? salaryCell(salaryTab, gridMonth) : null;
@@ -95,9 +100,12 @@ export class GridLedgerRepository extends LedgerRepository {
     };
   }
 
-  /** Fresh read of `Общи`, every year tab and the optional `Категории` tab. */
-  async readWorkbook(): Promise<Workbook> {
-    const { locale, sheets } = await this.api.metadata();
+  /**
+   * Fresh read of `Общи`, every year tab and the optional `Категории` tab.
+   * `sheetId`: another spreadsheet than the connected one, to check it before connecting.
+   */
+  async readWorkbook(sheetId?: string): Promise<Workbook> {
+    const { title, locale, sheets } = await this.api.metadata(sheetId);
     const titles = sheets.map((s) => s.title);
     if (!titles.includes(GRID_SHEET)) throw new Error(`Няма раздел „${GRID_SHEET}“ в таблицата.`);
 
@@ -109,20 +117,23 @@ export class GridLedgerRepository extends LedgerRepository {
       ...(hasCategories ? [a1(CATEGORIES_SHEET, 'A:Z')] : []),
     ];
     const [formulas, values] = await Promise.all([
-      this.api.batchGet(ranges, 'FORMULA'),
-      this.api.batchGet(ranges, 'UNFORMATTED_VALUE'),
+      this.api.batchGet(ranges, 'FORMULA', sheetId),
+      this.api.batchGet(ranges, 'UNFORMATTED_VALUE', sheetId),
     ]);
+    const tabs = yearTitles.map((title, i) => ({
+      title,
+      months: yearTabMonths(title)!,
+      formulas: formulas[i + 1] ?? [],
+      values: values[i + 1] ?? [],
+    }));
 
     return {
+      title,
       locale,
+      month: findGridMonth(tabs, startMonth(values[0] ?? [])),
       sheets,
       grid: { formulas: formulas[0] ?? [], values: values[0] ?? [] },
-      tabs: yearTitles.map((title, i) => ({
-        title,
-        months: yearTabMonths(title)!,
-        formulas: formulas[i + 1] ?? [],
-        values: values[i + 1] ?? [],
-      })),
+      tabs,
       categoryRows: hasCategories ? (values.at(-1) ?? []) : null,
     };
   }

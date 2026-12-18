@@ -70,6 +70,10 @@ export class Shell {
     effect(() => {
       if (!this.auth.sessionExpired() && store.loadNeedsSession()) void store.load();
     });
+    // This account can't open the spreadsheet: ask for its own one.
+    effect(() => {
+      if (store.noAccess()) void this.router.navigateByUrl('/connect');
+    });
     inject(WhatsNew).showIfNew();
     // Re-sends this phone's push address and reminders when they changed.
     inject(PushNotifications);

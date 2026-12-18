@@ -6,7 +6,7 @@
  */
 import { notificationPayload, sanitizeReminders } from './_lib/schedule.mjs';
 import {
-  canOpenSheet,
+  isSignedIn,
   isValidSubscription,
   json,
   removeDevice,
@@ -15,7 +15,7 @@ import {
 } from './_lib/push.mjs';
 
 export async function POST(request) {
-  if (!(await canOpenSheet(request))) return json({ error: 'unauthorized' }, 401);
+  if (!(await isSignedIn(request))) return json({ error: 'unauthorized' }, 401);
 
   let body;
   try {

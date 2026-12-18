@@ -71,6 +71,19 @@ sheetLayout: 'grid',
 Neither value is secret; access is enforced by Google (the signed-in user needs edit
 access to the sheet).
 
+### Someone else with their own sheet
+
+`spreadsheetId` is only the default. Another person can use the same deployed app with
+their own spreadsheet:
+
+1. Google Cloud → **Google Auth Platform → Audience** → add their Gmail as a **test user**.
+   They don't need a Google Cloud project or any API setup.
+2. Don't share your spreadsheet with them.
+3. They open the app and sign in. Google refuses them the default sheet, so the app asks
+   for theirs: paste a link (the layout is checked first) or create an empty one.
+
+The choice is kept per device; change it in **Settings → Данни → Смени таблицата**.
+
 ### 4. Automation (optional)
 
 In the sheet: **Extensions → Apps Script**, paste [apps-script/Code.gs](apps-script/Code.gs),

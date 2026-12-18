@@ -247,11 +247,11 @@ function readLedger_() {
 
   const closed = closedMonths_(yearTabs);
   const lastClosed = Object.keys(closed).sort().pop();
-  const month = lastClosed ? addMonths_(lastClosed, 1) : monthOf_(today_());
 
   const grid = book.getSheetByName(GRID_SHEET);
   if (!grid) throw new Error(`Няма раздел „${GRID_SHEET}“.`);
   const range = grid.getDataRange();
+  const month = lastClosed ? addMonths_(lastClosed, 1) : startMonth_(range.getValues()) || monthOf_(today_());
   const entries = gridEntries_(range.getFormulas(), range.getValues(), month);
 
   const tab = yearTabs.find((t) => t.year === month.slice(0, 4));
@@ -271,6 +271,17 @@ function readLedger_() {
   const usualTotal = Object.keys(usual).reduce((s, g) => s + usual[g], 0);
 
   return { month, entries, usual, usualTotal, budgets: budgets_(book), recurring: recurring_(book) };
+}
+
+/** `Първи месец` in `Общи` (YYYY-MM in column B): where a sheet with no closed month starts. */
+function startMonth_(values) {
+  const row = values.find((r) => text_(r[0]) === 'Първи месец');
+  if (!row) return null;
+  if (row[1] instanceof Date) {
+    return Utilities.formatDate(row[1], SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
+  }
+  const match = /^\d{4}-(0[1-9]|1[0-2])/.exec(text_(row[1]));
+  return match ? match[0] : null;
 }
 
 /** Closed months from the year tabs: {'2026-11': {group: euros}}. */

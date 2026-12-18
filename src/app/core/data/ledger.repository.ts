@@ -22,3 +22,6 @@ export class SessionExpiredError extends Error {
     super('Google сесията изтече. Натисни „Продължи“ горе.');
   }
 }
+
+/** The signed-in account can't open this storage, or it doesn't exist. */
+export class NoAccessError extends Error {}

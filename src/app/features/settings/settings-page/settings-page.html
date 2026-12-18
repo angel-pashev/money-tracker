@@ -9,6 +9,9 @@
           Демо режим: примерни данни само в този браузър.
         } @else {
           Google таблицата е базата данни. Промените там се виждат тук след презареждане.
+          @if (sheet.title(); as title) {
+            Свързана таблица: „{{ title }}“.
+          }
         }
       </p>
     </div>
@@ -20,6 +23,9 @@
       }
       <button hlmBtn variant="outline" (click)="reload()">Презареди данните</button>
       <button hlmBtn variant="outline" (click)="exportCsv()">Експорт (CSV за Excel)</button>
+      @if (usesGrid) {
+        <a hlmBtn variant="ghost" routerLink="/connect">Смени таблицата…</a>
+      }
       @if (auth.demoMode) {
         <button hlmBtn variant="ghost" (click)="resetDemo()">Нулирай демо данните</button>
       }
@@ -38,7 +44,7 @@
 
   <app-push-settings />
 
-  @if (canCloseMonth) {
+  @if (usesGrid) {
     <section hlmCard>
       <div hlmCardHeader>
         <h2 hlmCardTitle>Месец</h2>

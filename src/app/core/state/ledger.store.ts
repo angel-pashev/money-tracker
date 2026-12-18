@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toast } from '@spartan-ng/brain/sonner';
 import { AuthService } from '../auth/auth.service';
-import { LedgerRepository, SessionExpiredError } from '../data/ledger.repository';
+import { LedgerRepository, NoAccessError, SessionExpiredError } from '../data/ledger.repository';
 import { Category, LedgerData, Transaction, TransactionDraft } from '../models/ledger.models';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -21,6 +21,7 @@ export class LedgerStore {
   private readonly _error = signal<string | null>(null);
   private readonly _writableMonth = signal<string | null>(null);
   private readonly _loadNeedsSession = signal(false);
+  private readonly _noAccess = signal(false);
 
   /** Newest first. */
   readonly transactions = computed(() =>
@@ -32,6 +33,8 @@ export class LedgerStore {
   readonly status = this._status.asReadonly();
   /** The last load failed only because the Google token ran out: reload after renewing. */
   readonly loadNeedsSession = this._loadNeedsSession.asReadonly();
+  /** The last load failed because this account can't open the spreadsheet. */
+  readonly noAccess = this._noAccess.asReadonly();
   readonly error = this._error.asReadonly();
   /** YYYY-MM when new transactions are limited to one month (the grid layout). */
   readonly writableMonth = this._writableMonth.asReadonly();
@@ -49,6 +52,7 @@ export class LedgerStore {
     this._status.set('loading');
     this._error.set(null);
     this._loadNeedsSession.set(false);
+    this._noAccess.set(false);
     try {
       this.apply(await this.repository.load());
       this._status.set('ready');
@@ -56,6 +60,7 @@ export class LedgerStore {
       this._status.set('error');
       this._error.set(this.handleError(error));
       this._loadNeedsSession.set(error instanceof SessionExpiredError);
+      this._noAccess.set(error instanceof NoAccessError);
     }
   }
 

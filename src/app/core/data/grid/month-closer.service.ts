@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { currentMonthKey } from '../../../shared/utils/date.utils';
 import { a1, Cell, columnLetter, SheetsApi } from '../sheets/sheets-api';
-import { CellRef, findGridMonth, YearTab } from './grid-layout';
+import { CellRef, YearTab } from './grid-layout';
 import { GridLedgerRepository } from './grid-ledger.repository';
 import { amountsToClear, ClosingPlan, emptyGrid, gridClearRange, planClose } from './month-closing';
 
@@ -12,8 +12,8 @@ export class MonthCloser {
   private readonly repository = inject(GridLedgerRepository);
 
   async preview(): Promise<ClosingPlan> {
-    const { grid, tabs } = await this.repository.readWorkbook();
-    const month = findGridMonth(tabs, currentMonthKey());
+    const { grid, tabs, month: gridMonth } = await this.repository.readWorkbook();
+    const month = gridMonth ?? currentMonthKey();
     return planClose(grid, findTab(tabs, month), month);
   }
 
@@ -23,7 +23,7 @@ export class MonthCloser {
    */
   async close(previewed: ClosingPlan): Promise<string | null> {
     const workbook = await this.repository.readWorkbook();
-    const month = findGridMonth(workbook.tabs, currentMonthKey());
+    const month = workbook.month ?? currentMonthKey();
     const tab = findTab(workbook.tabs, month);
     const plan = planClose(workbook.grid, tab, month);
 

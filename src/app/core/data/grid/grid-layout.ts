@@ -1,5 +1,5 @@
 import { Category, Transaction, TransactionType } from '../../models/ledger.models';
-import { addMonths, daysInMonth } from '../../../shared/utils/date.utils';
+import { addMonths, daysInMonth, sheetsSerialToIso } from '../../../shared/utils/date.utils';
 import { parseAmount } from '../sheets/sheet-mapping';
 import { Cell, Row } from '../sheets/sheets-api';
 
@@ -23,6 +23,9 @@ export const SALARY = 'Заплати';
 export const BONUSES = 'Бонуси';
 export const UNASSIGNED = { group: 'Други', category: 'Неразпределени' };
 export const HISTORY_AUTHOR = 'history';
+
+/** `Общи` row under the block (A = label, B = YYYY-MM) for a sheet with no closed month yet. */
+export const START_MONTH_LABEL = 'Първи месец';
 
 const BGN_PER_EUR = 1.95583;
 const EUR_SINCE = '2026-01';
@@ -268,7 +271,7 @@ function transaction(
 }
 
 /** The month after the last one filled in any year tab; `fallback` when there's none. */
-export function findGridMonth(tabs: YearTab[], fallback: string): string {
+export function findGridMonth<T extends string | null>(tabs: YearTab[], fallback: T): string | T {
   let last = '';
   for (const tab of tabs) {
     const rows = categoryRows(tab.values);
@@ -277,6 +280,13 @@ export function findGridMonth(tabs: YearTab[], fallback: string): string {
     });
   }
   return last ? addMonths(last, 1) : fallback;
+}
+
+/** The `Първи месец` in `Общи`, if the sheet has one. Sheets may have turned it into a date. */
+export function startMonth(rows: Row[]): string | null {
+  const value = rows.find((r) => text(r?.[0]) === START_MONTH_LABEL)?.[1];
+  if (typeof value === 'number') return sheetsSerialToIso(value).slice(0, 7);
+  return /^\d{4}-(0[1-9]|1[0-2])/.exec(text(value))?.[0] ?? null;
 }
 
 /** The `Заплати` cell of a year tab for `month`, if the tab has that row and month. */

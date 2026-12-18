@@ -77,6 +77,15 @@ We keep typing into the `Общи` tab exactly as before, and the app types into
 - Changing a category row in `Общи` means updating the renames in `grid-layout.ts`
   only if old year tabs use a different name.
 
+- **No closed month yet** (a new spreadsheet): a `Първи месец` row under the block (month
+  as `YYYY-MM` in column B) says which month `Общи` holds. Ignored once a month is closed.
+
+**Which spreadsheet**: `spreadsheetId` from the environment, unless this device connected
+another one (`SheetConnection`, localStorage `mt.sheet-id`). `/connect` checks a pasted link
+with `layoutProblems` (read only) or creates an empty spreadsheet in the user's Drive
+(`blankWorkbook`), then reloads the page so nothing of the old sheet stays in memory. The
+shell opens it when Google refuses the account (`NoAccessError`).
+
 ### `list`: one row per transaction
 
 **`Транзакции` tab**: one row per transaction, header row required.
@@ -201,7 +210,8 @@ Vercel cron, daily ──► /api/push-cron ──► Google / Apple push servic
 - The browser gets the push address from Google/Apple (`SwPush.requestSubscription`);
   the app sends it with the reminder list to `/api/push`, and again whenever either
   changes (checked each time the app opens).
-- `/api/push` only accepts callers whose Google token can open the spreadsheet;
+- `/api/push` only accepts Google tokens issued to this app (checked with Google), whichever
+  spreadsheet is connected. In Testing, only the project's test users can get one;
   `/api/push-cron` only Vercel's `CRON_SECRET`.
 - No checks against the sheet: reminders fire on their days. The Apps Script emails are
   the ones that check whether a payment was entered.

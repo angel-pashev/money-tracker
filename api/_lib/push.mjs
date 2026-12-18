@@ -13,8 +13,8 @@ import { createHash } from 'node:crypto';
 import { del, get, list, put } from '@vercel/blob';
 import { sendNotification, setVapidDetails } from 'web-push';
 
-/** Same value as `spreadsheetId` in src/environments/environment.ts (not a secret). */
-const SPREADSHEET_ID = '1kfb1tuOQxlLp9KonmqKa9oNywjiGUp-Ts8Hte4i7WKk';
+/** Same value as `googleClientId` in src/environments/environment.ts (not a secret). */
+const GOOGLE_CLIENT_ID = '667505026990-32vra5dgsv19ssq5ef7p3nhnsa8kbjlv.apps.googleusercontent.com';
 const PREFIX = 'push/';
 /** Drop a reminder Google/Apple couldn't deliver within a day (phone off): it's stale by then. */
 const TTL_SECONDS = 24 * 3600;
@@ -26,15 +26,19 @@ export function json(body, status = 200) {
   });
 }
 
-/** Only people who can open the money spreadsheet may register a phone. */
-export async function canOpenSheet(request) {
+/**
+ * Only people signed in to this app may register a phone: Google confirms the token is
+ * valid and was issued to our client. While the Google project is in Testing, only its
+ * test users can get one. Doesn't depend on which spreadsheet they connected.
+ */
+export async function isSignedIn(request) {
   const auth = request.headers.get('authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return false;
-  const response = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}?fields=spreadsheetId`,
-    { headers: { Authorization: auth } },
-  );
-  return response.ok;
+  const response = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'POST',
+    body: new URLSearchParams({ access_token: auth.slice('Bearer '.length) }),
+  });
+  return response.ok && (await response.json()).aud === GOOGLE_CLIENT_ID;
 }
 
 export function isValidSubscription(s) {
