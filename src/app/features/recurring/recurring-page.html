@@ -135,11 +135,9 @@
             <label hlmFieldLabel for="rp-amount">Сума</label>
             <input
               hlmInput
+              appAmount
               id="rp-amount"
-              type="number"
-              inputmode="decimal"
-              step="0.01"
-              placeholder="0.00"
+              placeholder="0,00"
               [formField]="paymentForm.amount"
             />
             @if (paymentForm.amount().touched() && paymentForm.amount().errors().length) {

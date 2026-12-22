@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -8,13 +15,22 @@ import { averageByGroup, budgetByGroup } from '../../core/analytics/ledger-analy
 import { BudgetsService, GroupBudgets } from '../../core/data/grid/budgets';
 import { LedgerStore } from '../../core/state/ledger.store';
 import { LedgerState } from '../../shared/components/ledger-state/ledger-state';
+import { AmountInput } from '../../shared/directives/amount-input';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { currentMonthKey } from '../../shared/utils/date.utils';
 
 /** Monthly limit per category group. Empty = no limit. */
 @Component({
   selector: 'app-budgets-page',
-  imports: [RouterLink, HlmButtonImports, HlmCardImports, HlmInputImports, LedgerState, MoneyPipe],
+  imports: [
+    RouterLink,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmInputImports,
+    AmountInput,
+    LedgerState,
+    MoneyPipe,
+  ],
   templateUrl: './budgets-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -25,6 +41,8 @@ export default class BudgetsPage {
   /** Only what was changed on this page, until it's saved. */
   private readonly edits = signal<GroupBudgets>({});
   protected readonly busy = signal(false);
+  private readonly inputs = viewChildren(AmountInput);
+  protected readonly invalid = computed(() => this.inputs().some((i) => i.parseErrors().length));
   protected readonly changed = computed(() => Object.keys(this.edits()).length > 0);
 
   protected readonly rows = computed(() => {
@@ -46,15 +64,16 @@ export default class BudgetsPage {
     this.rows().reduce((sum, row) => sum + (row.budget ?? 0), 0),
   );
 
-  protected edit(group: string, value: number): void {
-    const budget = value > 0 ? Math.round(value * 100) / 100 : null;
+  protected edit(group: string, budget: number | null): void {
     this.edits.update((edits) => ({ ...edits, [group]: budget }));
   }
 
   protected async save(): Promise<void> {
     this.busy.set(true);
     try {
-      await this.budgets.save(this.edits());
+      // 0 means no limit, like an empty field.
+      const edits = Object.entries(this.edits()).map(([group, budget]) => [group, budget || null]);
+      await this.budgets.save(Object.fromEntries(edits));
       await this.store.load();
       this.edits.set({});
       toast.success('Бюджетите са запазени');

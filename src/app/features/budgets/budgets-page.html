@@ -24,26 +24,28 @@
                     Средно {{ row.average | money: 0 }} за последните 3 месеца
                   </span>
                 }
+                @if (amount.parseErrors()[0]; as error) {
+                  <span class="text-destructive block text-xs">{{ error.message }}</span>
+                }
               </label>
               <input
-                #amount
+                #amount="appAmount"
                 hlmInput
-                type="number"
-                inputmode="decimal"
-                min="0"
-                step="0.01"
+                appAmount
                 placeholder="—"
                 class="w-28 text-right"
                 [id]="'budget-' + i"
-                [value]="row.budget ?? ''"
-                (change)="edit(row.group, amount.valueAsNumber)"
+                [value]="row.budget"
+                (valueChange)="edit(row.group, $event)"
               />
             </li>
           }
         </ul>
         <div class="mt-4 flex items-center justify-between gap-3">
           <span class="text-muted-foreground text-sm">Общо {{ total() | money }}</span>
-          <button hlmBtn type="submit" [disabled]="busy() || !changed()">Запази</button>
+          <button hlmBtn type="submit" [disabled]="busy() || !changed() || invalid()">
+            Запази
+          </button>
         </div>
       </form>
     </div>

@@ -11,6 +11,7 @@ import { categoryLabel, TransactionType } from '../../core/models/ledger.models'
 import { RecurringPayment } from '../../core/recurring/recurring';
 import { RecurringStore } from '../../core/recurring/recurring.store';
 import { LedgerStore } from '../../core/state/ledger.store';
+import { AmountInput } from '../../shared/directives/amount-input';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import {
   categoryKey,
@@ -36,6 +37,7 @@ function emptyModel(): FormModel {
   imports: [
     FormRoot,
     FormField,
+    AmountInput,
     NgIcon,
     MoneyPipe,
     HlmButtonImports,

@@ -11,6 +11,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.5.1',
+    date: '2026-12-22',
+    changes: ['Сумите се пишат и със запетая, и с точка: 12,50 или 12.50.'],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-22',
     changes: [

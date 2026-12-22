@@ -13,6 +13,7 @@ import {
   TransactionDraft,
   TransactionType,
 } from '../../../../core/models/ledger.models';
+import { AmountInput } from '../../../../shared/directives/amount-input';
 import { LedgerStore } from '../../../../core/state/ledger.store';
 import { daysInMonth, monthKeyOf, monthLabel, todayIso } from '../../../../shared/utils/date.utils';
 import {
@@ -38,6 +39,7 @@ interface FormModel {
   imports: [
     FormRoot,
     FormField,
+    AmountInput,
     NgIcon,
     HlmSheetImports,
     HlmButtonImports,
