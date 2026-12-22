@@ -42,6 +42,18 @@
     </div>
   </section>
 
+  @if (usesGrid) {
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h2 hlmCardTitle>Бюджети</h2>
+        <p hlmCardDescription>Месечен лимит за група, с предупреждение на таблото.</p>
+      </div>
+      <div hlmCardContent>
+        <a hlmBtn variant="outline" routerLink="/budgets">Задай лимити…</a>
+      </div>
+    </section>
+  }
+
   <app-push-settings />
 
   @if (usesGrid) {

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Category, LedgerData, Transaction } from '../../models/ledger.models';
 import { currentMonthKey, monthKeyOf, monthLabel } from '../../../shared/utils/date.utils';
 import { APP_CONFIG } from '../../config/app-config';
-import { LedgerRepository } from '../ledger.repository';
+import { LedgerRepository, SaveAttempt } from '../ledger.repository';
 import { indexHeaders, rowToCategory } from '../sheets/sheet-mapping';
 import { a1, Cell, columnLetter, Row, SheetsApi } from '../sheets/sheets-api';
 import {
@@ -16,6 +16,7 @@ import {
   GRID_SHEET,
   gridCategories,
   historyTransactions,
+  holdsWrite,
   normalizeCategory,
   parseCell,
   parseCellId,
@@ -138,10 +139,17 @@ export class GridLedgerRepository extends LedgerRepository {
     };
   }
 
-  async add(transaction: Transaction): Promise<void> {
+  async add(transaction: Transaction, attempt?: SaveAttempt): Promise<void> {
+    if (attempt?.previous) {
+      const { ref, value } = JSON.parse(attempt.previous) as { ref: CellRef; value: Cell };
+      const [cell] = await this.readCells([ref]);
+      if (holdsWrite(cell, value)) return;
+    }
     const target = await this.targetCell(transaction);
     const [cell] = await this.readCells([target]);
-    await this.write([[target, appendAmount(cell, transaction.amount, this.decimalComma)]]);
+    const value = appendAmount(cell, transaction.amount, this.decimalComma);
+    attempt?.record(JSON.stringify({ ref: target, value }));
+    await this.write([[target, value]]);
   }
 
   async update(transaction: Transaction): Promise<void> {

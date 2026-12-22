@@ -1,9 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import { currentMonthKey } from '../../../shared/utils/date.utils';
-import { a1, Cell, columnLetter, SheetsApi } from '../sheets/sheets-api';
+import { a1, columnLetter, SheetsApi } from '../sheets/sheets-api';
 import { CellRef, YearTab } from './grid-layout';
 import { GridLedgerRepository } from './grid-ledger.repository';
-import { amountsToClear, ClosingPlan, emptyGrid, gridClearRange, planClose } from './month-closing';
+import {
+  ClosingPlan,
+  emptyGrid,
+  gridClearRange,
+  nextYearRequests,
+  planClose,
+} from './month-closing';
 
 /** Previews and performs "close the month" on the `Общи` grid. */
 @Injectable({ providedIn: 'root' })
@@ -32,6 +38,11 @@ export class MonthCloser {
       throw new Error('Таблицата се промени след прегледа. Отвори прегледа отново.');
     }
 
+    // Next year's tab first: if closing fails after this, an empty tab does no harm and the
+    // next try skips it. The other way round could leave December closed with no new year.
+    const newTab =
+      month.endsWith('-12') && tab ? await this.createNextYear(tab, workbook.sheets) : null;
+
     // Totals into the year tab and the emptied grid in one request: all or nothing.
     await this.api.batchUpdate([
       ...plan.writes.map(({ ref, value }) => ({ range: cellRange(ref), values: [[value]] })),
@@ -40,11 +51,10 @@ export class MonthCloser {
         : []),
     ]);
 
-    if (!month.endsWith('-12') || !tab) return null;
-    return this.createNextYear(tab, workbook.sheets);
+    return newTab;
   }
 
-  /** A copy of this year's tab with all amounts emptied; formulas (totals) stay. */
+  /** Adds next year's tab unless it's already there. Returns its title when added. */
   private async createNextYear(
     tab: YearTab,
     sheets: { sheetId: number; title: string; index: number }[],
@@ -53,21 +63,8 @@ export class MonthCloser {
     const source = sheets.find((s) => s.title === tab.title);
     if (!source || sheets.some((s) => s.title === title)) return null;
 
-    await this.api.spreadsheetBatchUpdate([
-      {
-        duplicateSheet: {
-          sourceSheetId: source.sheetId,
-          insertSheetIndex: source.index,
-          newSheetName: title,
-        },
-      },
-    ]);
-    const clear = amountsToClear({ ...tab, title });
-    if (clear.length) {
-      await this.api.batchUpdate(
-        clear.map((ref) => ({ range: cellRange(ref), values: [['' as Cell]] })),
-      );
-    }
+    const newSheetId = Math.max(...sheets.map((s) => s.sheetId % 1_000_000_000)) + 1;
+    await this.api.spreadsheetBatchUpdate(nextYearRequests(tab, source, title, newSheetId));
     return title;
   }
 }

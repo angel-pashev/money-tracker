@@ -28,7 +28,8 @@ function median(values: number[]): number {
 /**
  * Month-end estimate for a category group: spent so far plus what was usually spent after this
  * day of the month in previous months. Unlike a straight-line projection this handles
- * fixed costs paid early in the month (rent, subscriptions). Null without history.
+ * fixed costs paid early in the month (rent, subscriptions). Null without history, or when
+ * it's only monthly totals (closed months of the grid layout), which don't say what came when.
  */
 export function projectMonthEnd(
   transactions: Transaction[],
@@ -43,7 +44,9 @@ export function projectMonthEnd(
   const history = lastMonths(month, historyMonths + 1)
     .slice(0, -1)
     .filter((m) => inMonth(transactions, m).length > 0);
-  if (!history.length) return null;
+  if (!history.length || history.some((m) => inMonth(transactions, m).some((t) => t.locked))) {
+    return null;
+  }
 
   const usuallyStillToCome =
     history
@@ -85,6 +88,22 @@ export function buildInsights(
           level: 'warning',
           title: `${c.group}: вероятно ще надхвърли бюджета`,
           description: `Досега ${money(c.spent)}. По предишните месеци ще стигне около ${money(projected)} при бюджет ${money(c.budget)}.`,
+        });
+        continue;
+      }
+      // Without daily history: most of the budget is gone early, and it isn't just a group
+      // that always costs about this much (rent).
+      const unusual = c.spent > c.average || c.average > c.budget;
+      if (
+        projected === null &&
+        unusual &&
+        c.spent >= c.budget * 0.8 &&
+        c.spent / c.budget > progress
+      ) {
+        insights.push({
+          level: 'warning',
+          title: `${c.group}: близо до бюджета`,
+          description: `Похарчени ${money(c.spent)} от ${money(c.budget)}. Остават ${money(c.budget - c.spent)} до края на месеца.`,
         });
         continue;
       }

@@ -14,6 +14,7 @@ import { APP_CONFIG } from '../../../core/config/app-config';
 import { recurringForMonth, RecurringDue as Due, toDraft } from '../../../core/recurring/recurring';
 import { RecurringStore } from '../../../core/recurring/recurring.store';
 import { LedgerStore } from '../../../core/state/ledger.store';
+import { UnsavedEntries } from '../../../core/state/unsaved-entries';
 import { LedgerState } from '../../../shared/components/ledger-state/ledger-state';
 import { MonthSwitcher } from '../../../shared/components/month-switcher/month-switcher';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
@@ -66,13 +67,16 @@ export default class DashboardPage {
 
   private readonly transactions = this.store.transactions;
   private readonly recurring = inject(RecurringStore);
+  private readonly unsaved = inject(UnsavedEntries);
   protected readonly addingRecurring = signal(false);
 
   /** Recurring payments, only for the month new entries go into (the sheet's month). */
   protected readonly dues = computed(() => {
     const entryMonth = this.store.writableMonth() ?? currentMonthKey();
     if (this.month() !== entryMonth) return null;
-    return recurringForMonth(this.recurring.items(), this.transactions(), entryMonth, todayIso());
+    // Entries waiting to be saved count too, or "Добави" would add the payment twice.
+    const entries = [...this.transactions(), ...this.unsaved.entries().map((e) => e.transaction)];
+    return recurringForMonth(this.recurring.items(), entries, entryMonth, todayIso());
   });
 
   constructor() {

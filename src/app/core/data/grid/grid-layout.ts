@@ -183,6 +183,26 @@ export function appendAmount(cell: ParsedCell, amount: number, decimalComma: boo
   }
 }
 
+/**
+ * Whether `written` (what `appendAmount` returned) is in the cell, possibly with more added
+ * after it. Tells a write that arrived without an answer from one that got lost.
+ */
+export function holdsWrite(cell: ParsedCell, written: Cell): boolean {
+  const expected = parseCell(written);
+  if (expected.kind === 'sum' && cell.kind === 'sum') {
+    return (
+      expected.amounts.length > 0 &&
+      expected.amounts.every((a, i) => Math.abs(a - (cell.amounts[i] ?? NaN)) < 0.005)
+    );
+  }
+  const plain = (formula: string) => formula.replace(/\s/g, '').replace(/,/g, '.');
+  return (
+    expected.kind === 'formula' &&
+    cell.kind === 'formula' &&
+    `${plain(cell.formula)}+`.startsWith(`${plain(expected.formula)}+`)
+  );
+}
+
 /** Replaces the amount at `index`, or removes it when `amount` is null. */
 export function replaceAmount(
   cell: ParsedCell,
@@ -443,13 +463,24 @@ export function gridCategories(
   budgets: Category[],
 ): Category[] {
   const budgetOf = (group: string, name: string) =>
-    budgets.find((b) => b.group === group && b.name === name)?.monthlyBudget ?? null;
-  const categories: Category[] = categoryRows(formulas).map(({ group, name }) => ({
+    budgets.find((b) => b.type === 'expense' && b.group === group && b.name === name)
+      ?.monthlyBudget ?? null;
+  const rows = categoryRows(formulas);
+  const categories: Category[] = rows.map(({ group, name }) => ({
     group,
     name,
     type: 'expense',
     monthlyBudget: budgetOf(group, name),
   }));
+  // A limit for a whole group has no category of its own. Limits are summed per group, so
+  // it goes on the group's first category.
+  for (const group of new Set(rows.map((r) => r.group))) {
+    const limit = budgetOf(group, group);
+    const first = categories.find((c) => c.group === group)!;
+    if (limit && !rows.some((r) => r.group === group && r.name === group)) {
+      first.monthlyBudget = (first.monthlyBudget ?? 0) + limit;
+    }
+  }
   if (withSalary) {
     categories.push({ group: INCOME_GROUP, name: SALARY, type: 'income', monthlyBudget: null });
   }

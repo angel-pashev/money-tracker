@@ -72,6 +72,13 @@
               }
             </ul>
           </div>
+        } @else if (unsaved().length) {
+          <div hlmAlert variant="destructive">
+            <p hlmAlertTitle>Има записи извън таблицата</p>
+            <p hlmAlertDescription>
+              Натисни „Опитай пак“ горе или ги изтрий, преди да приключиш месеца.
+            </p>
+          </div>
         } @else {
           <ol class="text-muted-foreground list-decimal space-y-1 pl-4">
             <li>

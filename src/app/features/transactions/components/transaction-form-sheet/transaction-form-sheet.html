@@ -59,6 +59,23 @@
 
       <hlm-field>
         <label hlmFieldLabel for="tx-category">Категория</label>
+        @if (recentCategories().length) {
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Последно използвани">
+            @for (item of recentCategories(); track item.key) {
+              <button
+                hlmBtn
+                type="button"
+                size="sm"
+                class="max-w-full"
+                [variant]="txForm.categoryKey().value() === item.key ? 'default' : 'outline'"
+                [attr.aria-pressed]="txForm.categoryKey().value() === item.key"
+                (click)="txForm.categoryKey().value.set(item.key)"
+              >
+                <span class="truncate">{{ item.name }}</span>
+              </button>
+            }
+          </div>
+        }
         <hlm-native-select selectId="tx-category" class="w-full" [formField]="txForm.categoryKey">
           <option hlmNativeSelectOption value="" disabled>Избери…</option>
           @for (item of categoryGroups(); track item.group) {

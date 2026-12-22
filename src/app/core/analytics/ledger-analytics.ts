@@ -44,6 +44,35 @@ export function monthlySeries(
   return lastMonths(month, count).map((m) => monthTotals(transactions, m));
 }
 
+/** Monthly budget per expense group: the sum of its categories' budgets. */
+export function budgetByGroup(categories: Category[]): Map<string, number> {
+  const budgets = new Map<string, number>();
+  for (const c of categories) {
+    if (c.type === 'expense' && c.monthlyBudget) {
+      budgets.set(c.group, (budgets.get(c.group) ?? 0) + c.monthlyBudget);
+    }
+  }
+  return budgets;
+}
+
+/** Average spend per expense group over the months before `month` that have data. */
+export function averageByGroup(
+  transactions: Transaction[],
+  month: string,
+  historyMonths = 3,
+): Map<string, number> {
+  const months = lastMonths(month, historyMonths + 1)
+    .slice(0, -1)
+    .map((m) => inMonth(transactions, m))
+    .filter((list) => list.length > 0);
+  const averages = new Map<string, number>();
+  for (const t of months.flat()) {
+    if (t.type !== 'expense') continue;
+    averages.set(t.group, (averages.get(t.group) ?? 0) + t.amount / months.length);
+  }
+  return averages;
+}
+
 /** Expense groups for a month, biggest first, with budget and N-month average. */
 export function spendingByGroup(
   transactions: Transaction[],
@@ -51,30 +80,18 @@ export function spendingByGroup(
   month: string,
   historyMonths = 3,
 ): GroupSpend[] {
-  const history = lastMonths(month, historyMonths + 1).slice(0, -1);
-  const expenses = transactions.filter((t) => t.type === 'expense');
-
-  const budgets = new Map<string, number>();
-  for (const c of categories) {
-    if (c.type === 'expense' && c.monthlyBudget) {
-      budgets.set(c.group, (budgets.get(c.group) ?? 0) + c.monthlyBudget);
-    }
-  }
-
-  const groups = new Set([...inMonth(expenses, month).map((t) => t.group), ...budgets.keys()]);
-  const monthsWithData = history.filter((m) => inMonth(transactions, m).length > 0).length;
+  const expenses = inMonth(transactions, month).filter((t) => t.type === 'expense');
+  const budgets = budgetByGroup(categories);
+  const averages = averageByGroup(transactions, month, historyMonths);
+  const groups = new Set([...expenses.map((t) => t.group), ...budgets.keys()]);
 
   return [...groups]
-    .map((group) => {
-      const ofGroup = expenses.filter((t) => t.group === group);
-      const historical = sum(ofGroup.filter((t) => history.includes(monthKeyOf(t.date))));
-      return {
-        group,
-        spent: sum(inMonth(ofGroup, month)),
-        budget: budgets.get(group) ?? null,
-        average: monthsWithData ? historical / monthsWithData : 0,
-      };
-    })
+    .map((group) => ({
+      group,
+      spent: sum(expenses.filter((t) => t.group === group)),
+      budget: budgets.get(group) ?? null,
+      average: averages.get(group) ?? 0,
+    }))
     .sort((a, b) => b.spent - a.spent);
 }
 

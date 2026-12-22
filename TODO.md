@@ -5,10 +5,9 @@ for how things fit together.
 
 ## Next up
 
-- **Last-used categories first** in the add form, so everyday entries are one tap.
-- **Budgets in the app.** Set a monthly limit per group in Settings, saved to a
-  `Категории` tab (`group | name | type | monthly_budget`). Warnings already work as soon
-  as budgets exist; today they can only be typed into the sheet.
+- **Start the new month before closing the old one.** Until December is closed, January
+  expenses can't be entered. Hold them on the device and add them after closing.
+- **Show the last known data right away**, then refresh: faster start, readable offline.
 - **Smarter push notifications.** Today they fire on fixed days without checking the
   sheet ("pay the rent if you haven't yet"). Skipping paid ones would need the server to
   read the sheet (a service account) or Apps Script to trigger the sends.
@@ -23,6 +22,7 @@ refresh tokens expire after 7 days).
 
 ## Later
 
+- **Upgrade `@vercel/blob` to 3.x** (clears the `npm audit` warnings), then retest push.
 - **Bank statement import.** Upload the bank's CSV, get a suggested category per line
   (from past entries), confirm in bulk, write into `Общи`. Depends on the bank's export.
 - **Natural-language questions** ("where did our money go in October?") via an LLM.

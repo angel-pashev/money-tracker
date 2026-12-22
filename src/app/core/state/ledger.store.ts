@@ -3,6 +3,7 @@ import { toast } from '@spartan-ng/brain/sonner';
 import { AuthService } from '../auth/auth.service';
 import { LedgerRepository, NoAccessError, SessionExpiredError } from '../data/ledger.repository';
 import { Category, LedgerData, Transaction, TransactionDraft } from '../models/ledger.models';
+import { UnsavedEntries } from './unsaved-entries';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -14,6 +15,9 @@ type Status = 'idle' | 'loading' | 'ready' | 'error';
 export class LedgerStore {
   private readonly repository = inject(LedgerRepository);
   private readonly auth = inject(AuthService);
+  private readonly unsaved = inject(UnsavedEntries);
+  /** Writes run one at a time: two quick adds to the same cell would overwrite each other. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   private readonly _transactions = signal<Transaction[]>([]);
   private readonly _categories = signal<Category[]>([]);
@@ -71,10 +75,35 @@ export class LedgerStore {
       createdAt: new Date().toISOString(),
       createdBy: this.auth.user()?.email ?? '',
     };
+    await this.save(transaction);
+  }
+
+  /** Tries the entries that didn't reach the spreadsheet again. */
+  async retryUnsaved(): Promise<void> {
+    for (const entry of this.unsaved.entries()) await this.save(entry.transaction);
+  }
+
+  /** Adds an entry; it stays on the device until the write succeeds. */
+  private async save(transaction: Transaction): Promise<void> {
+    const { id } = transaction;
+    const { attempt } = this.unsaved.start(transaction);
     await this.mutate(
       (list) => [...list, transaction],
-      () => this.repository.add(transaction),
+      async () => {
+        await this.repository.add(transaction, {
+          previous: attempt,
+          record: (token) => this.unsaved.recordAttempt(id, token),
+        });
+        this.unsaved.remove(id);
+      },
       'Добавено',
+      {
+        undo: (list) => list.filter((t) => t.id !== id),
+        onError: (message) => {
+          this.unsaved.fail(id, message);
+          return 'Не се записа. Пази се на устройството, опитай пак горе.';
+        },
+      },
     );
   }
 
@@ -98,17 +127,27 @@ export class LedgerStore {
     change: (list: Transaction[]) => Transaction[],
     persist: () => Promise<void>,
     successMessage: string,
+    failure?: {
+      undo: (list: Transaction[]) => Transaction[];
+      /** Gets the error message, returns the one to show. */
+      onError: (message: string) => string;
+    },
   ): Promise<void> {
     const previous = this._transactions();
     this._transactions.set(change(previous));
-    try {
-      await persist();
-      toast.success(successMessage);
-      if (this.repository.reloadsAfterWrite) await this.refresh();
-    } catch (error) {
-      this._transactions.set(previous);
-      toast.error(this.handleError(error));
-    }
+    const run = this.queue.then(async () => {
+      try {
+        await persist();
+        toast.success(successMessage);
+        if (this.repository.reloadsAfterWrite) await this.refresh();
+      } catch (error) {
+        const message = this.handleError(error);
+        this._transactions.set(failure ? failure.undo(this._transactions()) : previous);
+        toast.error(failure ? failure.onError(message) : message);
+      }
+    });
+    this.queue = run;
+    await run;
   }
 
   /** Reload without the loading state, e.g. to pick up ids that changed on write. */

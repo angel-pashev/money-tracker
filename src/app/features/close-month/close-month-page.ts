@@ -9,6 +9,7 @@ import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
 import { APP_CONFIG, isDemoMode } from '../../core/config/app-config';
 import { MonthCloser } from '../../core/data/grid/month-closer.service';
 import { ClosingPlan } from '../../core/data/grid/month-closing';
+import { UnsavedEntries } from '../../core/state/unsaved-entries';
 import { LedgerStore } from '../../core/state/ledger.store';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { monthLabel } from '../../shared/utils/date.utils';
@@ -37,6 +38,8 @@ export default class CloseMonthPage {
 
   /** Only the `Общи` grid layout has months to close. */
   protected readonly supported = !isDemoMode(this.config) && this.config.sheetLayout === 'grid';
+  /** Entries still only on this device: once the month is closed they couldn't go into it. */
+  protected readonly unsaved = inject(UnsavedEntries).entries;
   protected readonly plan = signal<ClosingPlan | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -72,7 +75,7 @@ export default class CloseMonthPage {
 
   protected async close(): Promise<void> {
     const plan = this.plan();
-    if (!plan || this.busy()) return;
+    if (!plan || this.busy() || this.unsaved().length) return;
     if (!this.confirming()) {
       this.confirming.set(true);
       return;

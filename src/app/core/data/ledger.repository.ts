@@ -12,9 +12,17 @@ export abstract class LedgerRepository {
   readonly reloadsAfterWrite: boolean = false;
 
   abstract load(): Promise<LedgerData>;
-  abstract add(transaction: Transaction): Promise<void>;
+  /** `attempt` lets a repeated add notice that the earlier one did arrive. */
+  abstract add(transaction: Transaction, attempt?: SaveAttempt): Promise<void>;
   abstract update(transaction: Transaction): Promise<void>;
   abstract remove(id: string): Promise<void>;
+}
+
+export interface SaveAttempt {
+  /** What an earlier try recorded, if there was one. */
+  previous?: string;
+  /** Called right before writing. */
+  record(token: string): void;
 }
 
 export class SessionExpiredError extends Error {

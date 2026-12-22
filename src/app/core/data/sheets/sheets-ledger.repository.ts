@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Category, LedgerData, Transaction } from '../../models/ledger.models';
-import { LedgerRepository } from '../ledger.repository';
+import { LedgerRepository, SaveAttempt } from '../ledger.repository';
 import {
   CATEGORIES_SHEET,
   HeaderIndex,
@@ -45,8 +45,10 @@ export class SheetsLedgerRepository extends LedgerRepository {
     };
   }
 
-  async add(transaction: Transaction): Promise<void> {
+  async add(transaction: Transaction, attempt?: SaveAttempt): Promise<void> {
     const headers = await this.ensureHeaders();
+    if (attempt?.previous && (await this.findRow(transaction.id)) !== null) return;
+    attempt?.record('sent');
     await this.api.append(a1(TRANSACTIONS_SHEET, 'A1'), [this.toSafeRow(transaction, headers)]);
   }
 
@@ -78,14 +80,19 @@ export class SheetsLedgerRepository extends LedgerRepository {
     return this.headers;
   }
 
-  /** 1-based sheet row of the transaction with this id, read fresh from the sheet. */
   private async findRowNumber(id: string): Promise<number> {
+    const row = await this.findRow(id);
+    if (row === null) throw new Error('Този запис вече не съществува в таблицата.');
+    return row;
+  }
+
+  /** 1-based sheet row of the transaction with this id, read fresh from the sheet. */
+  private async findRow(id: string): Promise<number | null> {
     const headers = await this.ensureHeaders();
     const column = columnLetter(headers.get('id')!);
     const values = await this.api.get(a1(TRANSACTIONS_SHEET, `${column}:${column}`));
     const index = values.findIndex((row) => String(row[0] ?? '') === id);
-    if (index === -1) throw new Error('Този запис вече не съществува в таблицата.');
-    return index + 1;
+    return index === -1 ? null : index + 1;
   }
 
   private async transactionsGid(): Promise<number> {

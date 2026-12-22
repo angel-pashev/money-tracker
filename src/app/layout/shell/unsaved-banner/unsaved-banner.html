@@ -1,0 +1,42 @@
+@if (unsaved.entries().length) {
+  <section class="bg-warning/15 border-b" role="status">
+    <div class="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 text-sm">
+      <div class="flex items-center gap-3">
+        <span class="flex-1 font-medium">
+          Още не е в таблицата ({{ unsaved.entries().length }}). Пази се на това устройство.
+        </span>
+        <button hlmBtn size="sm" [disabled]="busy()" (click)="retry()">Опитай пак</button>
+      </div>
+      <ul class="flex flex-col gap-1">
+        @for (entry of unsaved.entries(); track entry.transaction.id) {
+          <li class="flex items-center gap-3">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate">
+                {{ label(entry.transaction) }} · {{ entry.transaction.amount | money }} ·
+                {{ entry.transaction.date }}
+              </span>
+              @if (entry.error) {
+                <span class="text-muted-foreground block text-xs">{{ entry.error }}</span>
+              }
+            </span>
+            <button
+              hlmBtn
+              size="sm"
+              [variant]="confirming() === entry.transaction.id ? 'destructive' : 'ghost'"
+              [disabled]="busy()"
+              [attr.aria-label]="
+                confirming() === entry.transaction.id ? 'Натисни пак за изтриване' : 'Изтрий'
+              "
+              (click)="discard(entry.transaction.id)"
+            >
+              <ng-icon name="lucideTrash2" />
+              @if (confirming() === entry.transaction.id) {
+                Изтрий?
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+}

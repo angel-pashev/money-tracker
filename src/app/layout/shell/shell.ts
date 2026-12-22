@@ -19,6 +19,7 @@ import { WhatsNewDialog } from '../../shared/components/whats-new-dialog/whats-n
 import { ThemeService } from '../../core/theme/theme.service';
 import { TransactionFormSheet } from '../../features/transactions/components/transaction-form-sheet/transaction-form-sheet';
 import { TransactionEditor } from '../../features/transactions/transaction-editor.service';
+import { UnsavedBanner } from './unsaved-banner/unsaved-banner';
 import { openAddFormFromLinks } from './quick-add-links';
 
 @Component({
@@ -31,6 +32,7 @@ import { openAddFormFromLinks } from './quick-add-links';
     HlmButtonImports,
     TransactionFormSheet,
     WhatsNewDialog,
+    UnsavedBanner,
   ],
   providers: [
     provideIcons({

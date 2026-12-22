@@ -173,6 +173,47 @@ export function gridClearRange(clear: { firstRow: number; lastRow: number }): st
 }
 
 /**
+ * Sheets API requests that add next year's tab: a copy of this year's with the amounts
+ * emptied. Sent together, so a half-made copy (still holding this year's amounts) can't exist.
+ */
+export function nextYearRequests(
+  tab: YearTab,
+  source: { sheetId: number; index: number },
+  title: string,
+  newSheetId: number,
+): unknown[] {
+  // Neighbouring cells of a row go into one range.
+  const ranges: { row: number; from: number; to: number }[] = [];
+  for (const { row, col } of amountsToClear(tab)) {
+    const last = ranges.at(-1);
+    if (last?.row === row && last.to === col) last.to++;
+    else ranges.push({ row, from: col, to: col + 1 });
+  }
+  return [
+    {
+      duplicateSheet: {
+        sourceSheetId: source.sheetId,
+        insertSheetIndex: source.index,
+        newSheetId,
+        newSheetName: title,
+      },
+    },
+    ...ranges.map(({ row, from, to }) => ({
+      updateCells: {
+        range: {
+          sheetId: newSheetId,
+          startRowIndex: row,
+          endRowIndex: row + 1,
+          startColumnIndex: from,
+          endColumnIndex: to,
+        },
+        fields: 'userEnteredValue',
+      },
+    })),
+  ];
+}
+
+/**
  * Cells to empty in a copy of a year tab, so it can serve as next year's tab:
  * amounts and typed sums in the month columns. Real formulas (totals) stay.
  */

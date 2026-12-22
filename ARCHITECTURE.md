@@ -65,20 +65,27 @@ We keep typing into the `Общи` tab exactly as before, and the app types into
   category's total, then one all-or-nothing write that fills the month's column in the
   year tab (matching rows by name, else by position for renamed rows), continues the
   summary-row formulas and clears the `Общи` days. It re-reads the sheet first and
-  refuses if anything changed since the preview. Closing December also creates next
-  year's tab as a copy of this year's without amounts (`core/data/grid/month-closing.ts`).
+  refuses if anything changed since the preview. Closing December first creates
+  next year's tab as a copy of this year's without amounts, in one request, so a dropped
+  connection can't leave a half-made year (`core/data/grid/month-closing.ts`).
   Until a month is closed, the app only accepts dates in that month.
 - **Repeating payments** live in a small `Повтарящи` tab
   (`id | name | type | group | category | amount | day`), created by the app on first
   save. A payment counts as done for the month when there's an entry in the same
   category with the same amount.
-- No place for _person_ or _note_, so the form hides them. Budgets are read from an
-  optional `Категории` tab (`group | name | type | monthly_budget`).
+- No place for _person_ or _note_, so the form hides them. Budgets are monthly
+  limits per group, set in Settings → Бюджети and kept in a `Категории` tab
+  (`group | name | type | monthly_budget`, `core/data/grid/budgets.ts`).
 - Changing a category row in `Общи` means updating the renames in `grid-layout.ts`
   only if old year tabs use a different name.
 
 - **No closed month yet** (a new spreadsheet): a `Първи месец` row under the block (month
   as `YYYY-MM` in column B) says which month `Общи` holds. Ignored once a month is closed.
+
+**Entries that fail to save** stay on the device (`UnsavedEntries`, localStorage
+`mt.unsaved`) with a "try again" banner. The entry is stored before the write starts, along
+with the cell and value about to be written, so a retry notices a write that did arrive and
+doesn't add it twice. Writes run one at a time. A month can't be closed while any are waiting.
 
 **Which spreadsheet**: `spreadsheetId` from the environment, unless this device connected
 another one (`SheetConnection`, localStorage `mt.sheet-id`). `/connect` checks a pasted link

@@ -101,6 +101,29 @@ describe('insights', () => {
     expect(insights).toEqual([]);
   });
 
+  it('warns near the budget when closed months are only totals, but not for rent', () => {
+    const total = (month: string, amount: number, group: string) => ({
+      ...tx(`${month}-01`, amount, group),
+      locked: true,
+    });
+    const limits: Category[] = [
+      ...categories,
+      { group: 'Rent', name: 'Rent', type: 'expense', monthlyBudget: 1000 },
+    ];
+    const history = [total('2026-03', 350, 'Groceries'), total('2026-03', 1000, 'Rent')];
+    const titles = (groceries: number, today: string) =>
+      buildInsights(
+        [...history, tx('2026-04-02', 1000, 'Rent'), tx('2026-04-05', groceries, 'Groceries')],
+        limits,
+        '2026-04',
+        today,
+        money,
+      ).map((i) => i.title);
+    expect(titles(360, '2026-04-10')).toEqual(['Groceries: близо до бюджета']);
+    expect(titles(200, '2026-04-10')).toEqual([]);
+    expect(titles(360, '2026-04-29')).toEqual([]);
+  });
+
   it('flags a group that is well above its recent average, even without a budget', () => {
     const insights = buildInsights(
       [

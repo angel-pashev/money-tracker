@@ -1,0 +1,51 @@
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Бюджети</h1>
+  <a hlmBtn variant="ghost" size="sm" routerLink="/settings">Назад</a>
+</div>
+
+<app-ledger-state>
+  <section hlmCard class="max-w-xl">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Месечен лимит по група</h2>
+      <p hlmCardDescription>
+        Таблото предупреждава, когато наближиш или надхвърлиш лимита. Празно = без лимит. Пазят се в
+        раздела „Категории“ на таблицата.
+      </p>
+    </div>
+    <div hlmCardContent>
+      <form (submit)="$event.preventDefault(); save()">
+        <ul class="divide-border divide-y">
+          @for (row of rows(); track row.group; let i = $index) {
+            <li class="flex items-center gap-3 py-2.5">
+              <label class="min-w-0 flex-1" [for]="'budget-' + i">
+                <span class="block truncate text-sm font-medium">{{ row.group }}</span>
+                @if (row.average) {
+                  <span class="text-muted-foreground text-xs">
+                    Средно {{ row.average | money: 0 }} за последните 3 месеца
+                  </span>
+                }
+              </label>
+              <input
+                #amount
+                hlmInput
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="—"
+                class="w-28 text-right"
+                [id]="'budget-' + i"
+                [value]="row.budget ?? ''"
+                (change)="edit(row.group, amount.valueAsNumber)"
+              />
+            </li>
+          }
+        </ul>
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <span class="text-muted-foreground text-sm">Общо {{ total() | money }}</span>
+          <button hlmBtn type="submit" [disabled]="busy() || !changed()">Запази</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</app-ledger-state>

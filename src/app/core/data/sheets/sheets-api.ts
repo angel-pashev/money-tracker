@@ -146,6 +146,7 @@ export class SheetsApi {
           throw new NoAccessError('Този Google акаунт няма достъп до таблицата или само я гледа.');
         }
         if (error.status === 404) throw new NoAccessError('Таблицата не е намерена.');
+        if (error.status === 0) throw new Error('Няма връзка с Google. Провери интернета.');
         throw new Error(error.error?.error?.message ?? `Грешка от Google Sheets (${error.status})`);
       }
       throw error;

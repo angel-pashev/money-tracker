@@ -20,6 +20,7 @@ import {
   categoryOptions,
   splitCategoryKey,
 } from '../../../../shared/utils/category-options';
+import { RecentCategories } from '../../recent-categories.service';
 import { EditorTarget, TransactionEditor } from '../../transaction-editor.service';
 
 interface FormModel {
@@ -51,6 +52,7 @@ interface FormModel {
 export class TransactionFormSheet {
   protected readonly editor = inject(TransactionEditor);
   private readonly store = inject(LedgerStore);
+  private readonly recent = inject(RecentCategories);
   private readonly config = inject(APP_CONFIG);
   protected readonly people = this.config.people;
   /** The grid layout keeps neither person nor note. */
@@ -133,6 +135,15 @@ export class TransactionFormSheet {
     return categoryOptions(this.store.categories(), type, extra);
   });
 
+  /** One-tap buttons for the categories used last. Pointless when there are only a few. */
+  protected readonly recentCategories = computed(() => {
+    const options = this.categoryGroups().flatMap((g) => g.options);
+    if (this.isEdit() || options.length <= 5) return [];
+    return this.recent
+      .list(this.model().type)
+      .map((key) => ({ key, name: options.find((o) => o.key === key)?.name ?? key }));
+  });
+
   protected setType(type: TransactionType): void {
     if (type === this.model().type) return;
     this.txForm.type().value.set(type);
@@ -167,6 +178,7 @@ export class TransactionFormSheet {
     if (this.isLocked()) return;
     const target = this.target();
     const { categoryKey: key, ...value } = this.model();
+    this.recent.use(key);
     const { group, category } = splitCategoryKey(key);
     const draft: TransactionDraft = {
       ...value,
