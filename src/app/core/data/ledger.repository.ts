@@ -31,5 +31,23 @@ export class SessionExpiredError extends Error {
   }
 }
 
+/** Signed in, but without the "see and edit spreadsheets" permission. */
+export class MissingPermissionError extends Error {
+  constructor() {
+    super(
+      'Приложението няма разрешение за Google Таблици. Излез, влез отново и на екрана на Google ' +
+        'сложи отметка за достъп до таблиците.',
+    );
+  }
+}
+
 /** The signed-in account can't open this storage, or it doesn't exist. */
-export class NoAccessError extends Error {}
+export class NoAccessError extends Error {
+  constructor(
+    message: string,
+    /** What the storage said, for support. */
+    readonly reason = '',
+  ) {
+    super(message);
+  }
+}

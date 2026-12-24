@@ -2,12 +2,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
-import { SessionExpiredError } from '../data/ledger.repository';
+import { MissingPermissionError, SessionExpiredError } from '../data/ledger.repository';
 import { AuthService } from './auth.service';
 import type { GoogleTokenResponse } from './google-identity';
 
 /** Stand-in for Google's library: each popup either fails or returns a token. */
-const popup = { opened: 0, result: null as 'fail' | 'ok' | null };
+const popup = {
+  sheetsGranted: true,
+  prompt: '' as string | undefined,
+  opened: 0,
+  result: null as 'fail' | 'ok' | null,
+};
 
 function fakeGoogle(): void {
   (window as { google?: unknown }).google = {
@@ -17,8 +22,9 @@ function fakeGoogle(): void {
           callback: (r: GoogleTokenResponse) => void;
           error_callback?: (e: { type: string }) => void;
         }) => ({
-          requestAccessToken: () => {
+          requestAccessToken: (options2?: { prompt?: string }) => {
             popup.opened++;
+            popup.prompt = options2?.prompt;
             if (popup.result === 'ok') {
               options.callback({ access_token: 'new-token', expires_in: 3600 });
             } else {
@@ -26,6 +32,7 @@ function fakeGoogle(): void {
             }
           },
         }),
+        hasGrantedAllScopes: () => popup.sheetsGranted,
       },
     },
   };
@@ -60,6 +67,7 @@ function setup(expiresAt: number): AuthService {
 describe('AuthService quiet renew', () => {
   beforeEach(() => {
     popup.opened = 0;
+    popup.sheetsGranted = true;
     popup.result = null;
     fakeGoogle();
   });
@@ -106,6 +114,18 @@ describe('AuthService quiet renew', () => {
     const tokens = await Promise.all([auth.ensureToken(), auth.ensureToken()]);
     expect(tokens).toEqual(['new-token', 'new-token']);
     expect(popup.opened).toBe(1);
+  });
+
+  it('refuses a sign-in without the spreadsheet permission, and asks for it next time', async () => {
+    const auth = setup(Date.now() - 1000);
+    auth.signOut();
+    popup.result = 'ok';
+    popup.sheetsGranted = false;
+    await expect(auth.signIn()).rejects.toBeInstanceOf(MissingPermissionError);
+    expect(auth.isSignedIn()).toBe(false);
+    expect(popup.prompt).toBe('');
+    await expect(auth.signIn()).rejects.toBeInstanceOf(MissingPermissionError);
+    expect(popup.prompt).toBe('consent');
   });
 
   it('treats a token Google rejected as run out', () => {

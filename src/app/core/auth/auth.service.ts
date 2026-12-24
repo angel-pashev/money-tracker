@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG, isDemoMode } from '../config/app-config';
-import { SessionExpiredError } from '../data/ledger.repository';
+import { MissingPermissionError, SessionExpiredError } from '../data/ledger.repository';
 import { GoogleTokenResponse, loadGoogleIdentity } from './google-identity';
 
 export interface AppUser {
@@ -18,7 +18,8 @@ interface StoredSession {
 }
 
 const STORAGE_KEY = 'mt.session';
-const SCOPES = 'openid email profile https://www.googleapis.com/auth/spreadsheets';
+const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+const SCOPES = `openid email profile ${SHEETS_SCOPE}`;
 const DEMO_USER: AppUser = { email: 'demo@example.com', name: 'Demo', picture: null };
 
 /**
@@ -40,6 +41,8 @@ export class AuthService {
   private renewing: Promise<string> | null = null;
   /** One tap fires both `pointerdown` and `click`: don't open a second popup for it. */
   private lastFailedRenewal = 0;
+  /** The spreadsheet box wasn't ticked last time: show Google's permission screen again. */
+  private askForConsent = false;
 
   readonly demoMode = isDemoMode(this.config);
   readonly user = computed(() => this.session()?.user ?? null);
@@ -148,8 +151,8 @@ export class AuthService {
       });
       this.now.set(Date.now());
       return token.access_token;
-    } catch {
-      throw new SessionExpiredError();
+    } catch (error) {
+      throw error instanceof MissingPermissionError ? error : new SessionExpiredError();
     }
   }
 
@@ -164,14 +167,22 @@ export class AuthService {
       const client = oauth2.initTokenClient({
         client_id: this.config.googleClientId,
         scope: SCOPES,
-        callback: (response) =>
-          response.error
-            ? reject(new Error(response.error_description ?? response.error))
-            : resolve(response),
+        callback: (response) => {
+          if (response.error) {
+            reject(new Error(response.error_description ?? response.error));
+            return;
+          }
+          this.askForConsent = !oauth2.hasGrantedAllScopes(response, SHEETS_SCOPE);
+          if (this.askForConsent) reject(new MissingPermissionError());
+          else resolve(response);
+        },
         error_callback: (error) => reject(new Error(error.message ?? error.type)),
       });
       // Empty prompt: no consent screen again once the user has granted access.
-      client.requestAccessToken({ prompt: '', hint: this.user()?.email });
+      client.requestAccessToken({
+        prompt: this.askForConsent ? 'consent' : '',
+        hint: this.user()?.email,
+      });
     });
   }
 

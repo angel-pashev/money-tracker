@@ -21,6 +21,8 @@ interface GoogleOAuth2 {
     callback: (response: GoogleTokenResponse) => void;
     error_callback?: (error: { type: string; message?: string }) => void;
   }): GoogleTokenClient;
+  /** People can untick single permissions on Google's screen and still get a token. */
+  hasGrantedAllScopes(response: GoogleTokenResponse, scope: string): boolean;
 }
 
 declare global {
