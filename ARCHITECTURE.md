@@ -170,6 +170,7 @@ src/app/
     transactions/            page, add/edit sheet, TransactionEditor (opens the sheet from anywhere)
     year/                    year review vs last year, savings over time
     recurring/               manage repeating payments
+    business/                the business row (Big biznis / Бизнес)
     subscriptions/           the Абонаменти row + its named repeating payments
     close-month/             preview + confirm closing the month
     settings/                reload, export CSV, theme, sign out
@@ -245,4 +246,4 @@ Analytics are pure functions, so they could also move server-side unchanged.
 
 ## Ideas for later
 
-See [TODO.md](TODO.md).
+See [IDEAS.md](IDEAS.md).

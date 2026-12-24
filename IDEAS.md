@@ -1,4 +1,4 @@
-# TODO
+# Ideas
 
 Ideas not built yet, roughly in order of value. See [ARCHITECTURE.md](ARCHITECTURE.md)
 for how things fit together.
@@ -12,8 +12,27 @@ for how things fit together.
   sheet ("pay the rent if you haven't yet"). Skipping paid ones would need the server to
   read the sheet (a service account) or Apps Script to trigger the sends.
 
-- **More about each subscription** (needs new columns in `Повтарящи`): yearly billing with
-  a renewal date, who uses it, end of trial, cancelled ones kept as history.
+## Subscriptions
+
+The page works from the `Абонаменти` row and the `Повтарящи` tab. These need new columns
+in `Повтарящи`; `Общи` stays as it is.
+
+- **Yearly billing** with a renewal date and a reminder before it charges. Today every
+  subscription counts as monthly.
+- **Trial end dates**, and cancelled subscriptions kept as history.
+- **Who uses it**: one of us or both.
+- **Price changes**: a payment is matched by exact amount, so a new price shows as unpaid.
+  Offer to update the price instead.
+
+## Business expenses
+
+The page works from the `Big biznis` row (called `Бизнес` in the `2025` tab; the app
+treats them as one).
+
+- **Household totals without business**, so it doesn't skew the average, the savings rate
+  and the warnings.
+- **What each expense was for** (hosting, domain, ads…) and **business income**, to see
+  profit. The grid has no place for notes, so this needs its own tab.
 
 ## Sign-in for weeks
 

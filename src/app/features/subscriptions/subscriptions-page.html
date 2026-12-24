@@ -13,11 +13,7 @@
     </p>
   } @else {
     <div class="flex flex-col gap-6">
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        @for (stat of stats(); track stat.label) {
-          <app-stat-card [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
-        }
-      </div>
+      <app-spending-stats [history]="overview()" />
 
       <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
         <section hlmCard>
@@ -107,19 +103,7 @@
             <p hlmCardDescription>Всичко от ред „Абонаменти“ в таблицата.</p>
           </div>
           <div hlmCardContent>
-            <ul class="flex flex-col gap-2.5">
-              @for (item of history(); track item.month) {
-                <li>
-                  <div class="flex justify-between gap-3 text-sm">
-                    <span>{{ item.label }}</span>
-                    <span class="font-medium tabular-nums">{{ item.total | money }}</span>
-                  </div>
-                  <div class="bg-muted mt-1 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-                    <div class="bg-primary h-full rounded-full" [style.width.%]="item.width"></div>
-                  </div>
-                </li>
-              }
-            </ul>
+            <app-month-bars [months]="overview().months" />
           </div>
         </section>
       </div>

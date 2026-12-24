@@ -53,22 +53,26 @@
       </section>
     }
 
-    @if (subscriptions(); as subs) {
-      <a
-        hlmCard
-        routerLink="/subscriptions"
-        class="hover:bg-muted/60 flex-row items-center justify-between gap-3 px-6 py-4 transition-colors"
-      >
-        <span>
-          <span class="block font-semibold">Абонаменти</span>
-          @if (subs.average !== null) {
-            <span class="text-muted-foreground text-sm">
-              Средно {{ subs.average | money }}/месец
+    @if (shortcuts().length) {
+      <div class="grid gap-4 md:grid-cols-2">
+        @for (item of shortcuts(); track item.path) {
+          <a
+            hlmCard
+            [routerLink]="item.path"
+            class="hover:bg-muted/60 flex-row items-center justify-between gap-3 px-6 py-4 transition-colors"
+          >
+            <span>
+              <span class="block font-semibold">{{ item.label }}</span>
+              @if (item.average !== null) {
+                <span class="text-muted-foreground text-sm">
+                  Средно {{ item.average | money }}/месец
+                </span>
+              }
             </span>
-          }
-        </span>
-        <span class="font-semibold tabular-nums">{{ subs.spent | money }} ›</span>
-      </a>
+            <span class="font-semibold tabular-nums">{{ item.spent | money }} ›</span>
+          </a>
+        }
+      </div>
     }
 
     <div class="grid gap-6 lg:grid-cols-5 lg:items-start">

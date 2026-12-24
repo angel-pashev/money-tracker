@@ -1,0 +1,47 @@
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Бизнес</h1>
+  @if (category()) {
+    <button hlmBtn variant="outline" size="sm" (click)="add()">Нов разход</button>
+  }
+</div>
+
+<app-ledger-state>
+  @if (!category() && !history().yearTotal) {
+    <p class="text-muted-foreground text-sm">
+      В таблицата няма ред „Бизнес“. Добави го в „Общи“ и в годишния раздел, след което презареди
+      данните от Настройки.
+    </p>
+  } @else {
+    <div class="flex flex-col gap-6">
+      <app-spending-stats [history]="history()" />
+
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h2 hlmCardTitle>Този месец</h2>
+            <p hlmCardDescription>Докосни разход, за да го промениш.</p>
+          </div>
+          <div hlmCardContent>
+            @if (thisMonth().length) {
+              <app-transaction-list [transactions]="thisMonth()" (selected)="editor.edit($event)" />
+            } @else {
+              <p class="text-muted-foreground text-sm">Още няма бизнес разходи този месец.</p>
+            }
+          </div>
+        </section>
+
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h2 hlmCardTitle>По месеци</h2>
+            <p hlmCardDescription>
+              Всичко от ред „{{ category()?.name ?? 'Бизнес' }}“ в таблицата.
+            </p>
+          </div>
+          <div hlmCardContent>
+            <app-month-bars [months]="history().months" />
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</app-ledger-state>

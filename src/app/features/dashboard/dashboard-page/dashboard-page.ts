@@ -3,6 +3,12 @@ import { RouterLink } from '@angular/router';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import {
+  categoryHistory,
+  findExpenseCategory,
+  isBusiness,
+  matchingExpenses,
+} from '../../../core/analytics/category-history';
 import { buildInsights } from '../../../core/analytics/insights';
 import {
   monthlySeries,
@@ -13,7 +19,7 @@ import {
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { recurringForMonth, RecurringDue as Due, toDraft } from '../../../core/recurring/recurring';
 import { RecurringStore } from '../../../core/recurring/recurring.store';
-import { subscriptionsOverview } from '../../../core/recurring/subscriptions';
+import { isSubscription } from '../../../core/recurring/subscriptions';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { UnsavedEntries } from '../../../core/state/unsaved-entries';
 import { LedgerState } from '../../../shared/components/ledger-state/ledger-state';
@@ -81,16 +87,20 @@ export default class DashboardPage {
     return recurringForMonth(this.recurring.items(), entries, entryMonth, todayIso());
   });
 
-  /** For the shortcut to the subscriptions page; null when there are none. */
-  protected readonly subscriptions = computed(() => {
-    const overview = subscriptionsOverview(
-      this.transactions(),
-      this.recurring.items(),
-      this.month(),
-      todayIso(),
-    );
-    return overview.yearTotal || overview.named.length ? overview : null;
-  });
+  /** Shortcuts to the pages for one kind of expense, for the ones the sheet has. */
+  protected readonly shortcuts = computed(() =>
+    [
+      { path: '/subscriptions', label: 'Абонаменти', match: isSubscription },
+      { path: '/business', label: 'Бизнес', match: isBusiness },
+    ]
+      .map(({ path, label, match }) => ({
+        path,
+        label,
+        exists: !!findExpenseCategory(this.store.categories(), match),
+        ...categoryHistory(matchingExpenses(this.transactions(), match), this.month()),
+      }))
+      .filter((s) => s.exists || s.yearTotal > 0),
+  );
 
   constructor() {
     void this.recurring.load();

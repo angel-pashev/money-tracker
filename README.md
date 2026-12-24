@@ -2,7 +2,7 @@
 
 Household money tracker that uses a **Google Sheet as its database**. Angular 22 +
 Spartan UI + Tailwind, hosted on Vercel. See [ARCHITECTURE.md](ARCHITECTURE.md) for the
-idea and the design decisions, and [TODO.md](TODO.md) for what's next.
+idea and the design decisions, and [IDEAS.md](IDEAS.md) for what's next.
 
 ## Run it
 

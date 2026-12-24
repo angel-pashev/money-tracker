@@ -1,0 +1,5 @@
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-3">
+  @for (stat of stats(); track stat.label) {
+    <app-stat-card [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+  }
+</div>

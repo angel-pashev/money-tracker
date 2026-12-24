@@ -19,6 +19,7 @@ const CATEGORIES: Category[] = [
   { group: 'Кола', name: 'Бензин', type: 'expense', monthlyBudget: 120 },
   { group: 'Медицински', name: 'Лекарства, добавки', type: 'expense', monthlyBudget: null },
   { group: 'Абонаменти', name: 'Абонаменти', type: 'expense', monthlyBudget: 45 },
+  { group: 'Бизнес', name: 'Бизнес', type: 'expense', monthlyBudget: null },
   { group: 'Дрехи', name: 'Дрехи', type: 'expense', monthlyBudget: 200 },
 ];
 
@@ -72,6 +73,7 @@ export function createDemoData(): LedgerData {
     push(day(5), 'expense', 'Сметки', 'Ток', 70 + rand() * 50);
     push(day(6), 'expense', 'Сметки', 'Интернет', 25);
     push(day(7), 'expense', 'Абонаменти', 'Абонаменти', 17.99, 'Netflix');
+    push(day(9), 'expense', 'Бизнес', 'Бизнес', 22.8 + (back % 3) * 15, 'Хостинг');
     push(day(12), 'expense', 'Абонаменти', 'Абонаменти', 9.99, 'iCloud');
 
     for (let week = 0; week < 5; week++) {

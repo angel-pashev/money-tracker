@@ -1,0 +1,13 @@
+<ul class="flex flex-col gap-2.5">
+  @for (item of bars(); track item.month) {
+    <li>
+      <div class="flex justify-between gap-3 text-sm">
+        <span>{{ item.label }}</span>
+        <span class="font-medium tabular-nums">{{ item.total | money }}</span>
+      </div>
+      <div class="bg-muted mt-1 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+        <div class="bg-primary h-full rounded-full" [style.width.%]="item.width"></div>
+      </div>
+    </li>
+  }
+</ul>

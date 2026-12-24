@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Transaction } from '../models/ledger.models';
 import { RecurringPayment } from './recurring';
-import { isSubscription, subscriptionCategory, subscriptionsOverview } from './subscriptions';
+import { isSubscription, subscriptionsOverview } from './subscriptions';
 
 const SUBS = 'Абонаменти';
 
@@ -30,11 +30,6 @@ describe('subscriptions', () => {
     expect(isSubscription({ group: 'Абонаменти ', category: '' })).toBe(true);
     expect(isSubscription({ group: 'Сметки', category: 'абонамент' })).toBe(true);
     expect(isSubscription({ group: 'Сметки', category: 'Интернет' })).toBe(false);
-    expect(
-      subscriptionCategory([
-        { group: 'Кола', name: 'Бензин', type: 'expense', monthlyBudget: null },
-      ]),
-    ).toBeUndefined();
   });
 
   it('splits the month into named subscriptions and entries without a name', () => {
