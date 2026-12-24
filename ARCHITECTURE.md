@@ -170,6 +170,7 @@ src/app/
     transactions/            page, add/edit sheet, TransactionEditor (opens the sheet from anywhere)
     year/                    year review vs last year, savings over time
     recurring/               manage repeating payments
+    subscriptions/           the Абонаменти row + its named repeating payments
     close-month/             preview + confirm closing the month
     settings/                reload, export CSV, theme, sign out
 libs/ui/                     Spartan helm components (generated, ours to edit)

@@ -53,6 +53,24 @@
       </section>
     }
 
+    @if (subscriptions(); as subs) {
+      <a
+        hlmCard
+        routerLink="/subscriptions"
+        class="hover:bg-muted/60 flex-row items-center justify-between gap-3 px-6 py-4 transition-colors"
+      >
+        <span>
+          <span class="block font-semibold">Абонаменти</span>
+          @if (subs.average !== null) {
+            <span class="text-muted-foreground text-sm">
+              Средно {{ subs.average | money }}/месец
+            </span>
+          }
+        </span>
+        <span class="font-semibold tabular-nums">{{ subs.spent | money }} ›</span>
+      </a>
+    }
+
     <div class="grid gap-6 lg:grid-cols-5 lg:items-start">
       <section hlmCard class="lg:col-span-3">
         <div hlmCardHeader>

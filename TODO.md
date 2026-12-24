@@ -12,6 +12,9 @@ for how things fit together.
   sheet ("pay the rent if you haven't yet"). Skipping paid ones would need the server to
   read the sheet (a service account) or Apps Script to trigger the sends.
 
+- **More about each subscription** (needs new columns in `Повтарящи`): yearly billing with
+  a renewal date, who uses it, end of trial, cancelled ones kept as history.
+
 ## Sign-in for weeks
 
 The app renews Google's 1-hour token on the next tap (a popup flashes). To never see

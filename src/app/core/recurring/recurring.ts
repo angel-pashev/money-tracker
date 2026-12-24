@@ -20,6 +20,8 @@ export interface RecurringDue {
   item: RecurringPayment;
   date: string;
   status: RecurringStatus;
+  /** The entry that paid it, when added. */
+  transactionId?: string;
 }
 
 export const RECURRING_SHEET = 'Повтарящи';
@@ -53,8 +55,8 @@ export function recurringForMonth(
           Math.abs(t.amount - item.amount) < 0.01,
       );
       if (match !== -1) {
-        unused.splice(match, 1);
-        return { item, date, status: 'added' as const };
+        const [{ id }] = unused.splice(match, 1);
+        return { item, date, status: 'added' as const, transactionId: id };
       }
       return { item, date, status: date <= today ? ('due' as const) : ('upcoming' as const) };
     });

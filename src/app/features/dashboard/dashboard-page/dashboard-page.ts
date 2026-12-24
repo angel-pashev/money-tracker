@@ -13,13 +13,14 @@ import {
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { recurringForMonth, RecurringDue as Due, toDraft } from '../../../core/recurring/recurring';
 import { RecurringStore } from '../../../core/recurring/recurring.store';
+import { subscriptionsOverview } from '../../../core/recurring/subscriptions';
 import { LedgerStore } from '../../../core/state/ledger.store';
 import { UnsavedEntries } from '../../../core/state/unsaved-entries';
 import { LedgerState } from '../../../shared/components/ledger-state/ledger-state';
 import { MonthSwitcher } from '../../../shared/components/month-switcher/month-switcher';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
 import { TransactionList } from '../../../shared/components/transaction-list/transaction-list';
-import { createMoneyFormatter } from '../../../shared/pipes/money.pipe';
+import { createMoneyFormatter, MoneyPipe } from '../../../shared/pipes/money.pipe';
 import {
   currentMonthKey,
   monthKeyOf,
@@ -47,6 +48,7 @@ import { RecurringDue } from '../components/recurring-due/recurring-due';
     CategoryBreakdown,
     InsightsList,
     RecurringDue,
+    MoneyPipe,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +79,17 @@ export default class DashboardPage {
     // Entries waiting to be saved count too, or "Добави" would add the payment twice.
     const entries = [...this.transactions(), ...this.unsaved.entries().map((e) => e.transaction)];
     return recurringForMonth(this.recurring.items(), entries, entryMonth, todayIso());
+  });
+
+  /** For the shortcut to the subscriptions page; null when there are none. */
+  protected readonly subscriptions = computed(() => {
+    const overview = subscriptionsOverview(
+      this.transactions(),
+      this.recurring.items(),
+      this.month(),
+      todayIso(),
+    );
+    return overview.yearTotal || overview.named.length ? overview : null;
   });
 
   constructor() {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { form, FormField, FormRoot, max, min, required } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
@@ -26,6 +27,9 @@ interface FormModel {
   amount: number | null;
   day: number | null;
 }
+
+/** Passed as router state (`prefill`) to open the page with the form filled in. */
+export type RecurringPrefill = Partial<Pick<FormModel, 'categoryKey' | 'amount' | 'day'>>;
 
 function emptyModel(): FormModel {
   return { name: '', type: 'expense', categoryKey: '', amount: null, day: 1 };
@@ -58,7 +62,11 @@ export default class RecurringPage {
   /** Id of the payment being edited, null for a new one. */
   protected readonly editingId = signal<string | null>(null);
   protected readonly confirmingDelete = signal<string | null>(null);
-  private readonly model = signal<FormModel>(emptyModel());
+  private readonly model = signal<FormModel>({
+    ...emptyModel(),
+    ...(inject(Router).currentNavigation()?.extras.state?.['prefill'] as
+      RecurringPrefill | undefined),
+  });
 
   protected readonly paymentForm = form(
     this.model,

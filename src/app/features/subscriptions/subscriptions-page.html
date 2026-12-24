@@ -1,0 +1,128 @@
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Абонаменти</h1>
+  <a hlmBtn variant="outline" size="sm" routerLink="/recurring" [state]="prefill()">
+    Нов абонамент
+  </a>
+</div>
+
+<app-ledger-state>
+  @if (missing()) {
+    <p class="text-muted-foreground text-sm">
+      В таблицата няма ред „Абонаменти“. Добави го в „Общи“ и в годишния раздел, след което
+      презареди данните от Настройки.
+    </p>
+  } @else {
+    <div class="flex flex-col gap-6">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        @for (stat of stats(); track stat.label) {
+          <app-stat-card [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+        }
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h2 hlmCardTitle>Списък</h2>
+            <p hlmCardDescription>Денят на плащане и дали е платен този месец.</p>
+          </div>
+          <div hlmCardContent>
+            <ul class="divide-border divide-y">
+              @for (entry of overview().named; track entry.item.id) {
+                <li class="flex items-center gap-3 py-2.5">
+                  <span
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                    [class]="
+                      entry.status === 'added'
+                        ? 'bg-positive/10 text-positive'
+                        : entry.status === 'due'
+                          ? 'bg-warning/15 text-warning'
+                          : 'bg-muted text-muted-foreground'
+                    "
+                  >
+                    {{ day(entry.date) }}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium">{{ entry.item.name }}</span>
+                    <span class="text-muted-foreground text-xs">
+                      {{ statusLabel[entry.status] }}
+                    </span>
+                  </span>
+                  <span class="text-sm font-semibold tabular-nums">
+                    {{ entry.item.amount | money }}
+                  </span>
+                </li>
+              } @empty {
+                @if (recurring.loaded()) {
+                  <li class="text-muted-foreground py-1 text-sm">
+                    Още няма абонаменти с име. Добави ги веднъж и ще виждаш кой колко струва.
+                  </li>
+                }
+              }
+            </ul>
+            @if (overview().named.length) {
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p class="text-muted-foreground">
+                  Общо
+                  <span class="text-foreground font-medium">
+                    {{ overview().namedTotal | money }}
+                  </span>
+                  на месец, {{ overview().namedTotal * 12 | money }} на година
+                </p>
+                <a hlmBtn variant="link" size="sm" routerLink="/recurring">Редактирай</a>
+              </div>
+            }
+
+            @if (recurring.loaded() && overview().unnamed.length) {
+              <h3 class="mt-5 text-sm font-medium">Платени този месец, без име</h3>
+              <ul class="divide-border mt-1 divide-y">
+                @for (tx of overview().unnamed; track tx.id) {
+                  <li class="flex items-center gap-3 py-2">
+                    <span
+                      class="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                    >
+                      {{ day(tx.date) }}
+                    </span>
+                    <span class="min-w-0 flex-1 truncate text-sm font-semibold tabular-nums">
+                      {{ tx.amount | money }}
+                    </span>
+                    <a
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      routerLink="/recurring"
+                      [state]="prefill(tx)"
+                    >
+                      Дай име
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h2 hlmCardTitle>По месеци</h2>
+            <p hlmCardDescription>Всичко от ред „Абонаменти“ в таблицата.</p>
+          </div>
+          <div hlmCardContent>
+            <ul class="flex flex-col gap-2.5">
+              @for (item of history(); track item.month) {
+                <li>
+                  <div class="flex justify-between gap-3 text-sm">
+                    <span>{{ item.label }}</span>
+                    <span class="font-medium tabular-nums">{{ item.total | money }}</span>
+                  </div>
+                  <div class="bg-muted mt-1 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+                    <div class="bg-primary h-full rounded-full" [style.width.%]="item.width"></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</app-ledger-state>
